@@ -1,14 +1,5 @@
-from pathlib import Path
-import pandas as pd
+def main():
+    print("Hello world!")
 
-DATASET_DIR = Path(__file__).resolve().parent.parent / "data/raw"
-df = pd.read_csv(DATASET_DIR / "cybersecurity.csv")
-
-print("----SHAPE----")
-print(df.shape)
-print("----COLUMNS----")
-print(df.columns)
-print("----INFO----")
-print(df.info())
-print("-------------")
-df = df.drop_duplicates()
+if __name__ == '__main__':
+    main()
