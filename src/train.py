@@ -63,18 +63,20 @@ def prepare_features(data):
         errors="ignore"
     ).copy()
 
-    # Extract simple features from request text
+    # Extract lengths only from raw request text; preserve encoded features.
+    raw_text_columns = {"url", "user_agent", "user-agent"}
     text_columns = [
         col for col in X.columns
-        if "url" in col.lower()
-        or "user_agent" in col.lower()
-        or "user-agent" in col.lower()
+        if col.lower() in raw_text_columns
+        and not pd.api.types.is_numeric_dtype(X[col])
     ]
 
     for col in text_columns:
-        X[f"{col}_length"] = (
-            X[col].fillna("").astype(str).str.len()
-        )
+        length_column = f"{col}_length"
+        if length_column not in X.columns:
+            X[length_column] = (
+                X[col].fillna("").astype(str).str.len()
+            )
 
     # Exclude raw identifiers and high-cardinality text
     identifiers = {
@@ -277,4 +279,3 @@ def main():
 
 if __name__ == "__main__":
     main()
- 
