@@ -1,0 +1,17 @@
+split,policy,source_file,tn,fp,fn,tp,recall,precision,f1,false_positive_rate,average_precision
+development_validation,default,Monday-WorkingHours.pcap_ISCX.csv,56922,10,0,0,,0.0,0.0,0.00017564814164266142,
+development_validation,default,Tuesday-WorkingHours.pcap_ISCX.csv,58277,5,7,2144,0.9967456996745699,0.9976733364355514,0.9972093023255814,8.578978072132048e-05,0.9990257036018882
+development_validation,default,Wednesday-workingHours.pcap_ISCX.csv,45428,15,0,0,,0.0,0.0,0.0003300838412956891,
+development_validation,default,Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv,18167,6,14,339,0.9603399433427762,0.9826086956521739,0.9713467048710601,0.00033016012766191606,0.9942960314468359
+development_validation,default,Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv,26826,3,0,0,,0.0,0.0,0.00011181930001118193,
+development_validation,default,Friday-WorkingHours-Morning.pcap_ISCX.csv,22993,5,70,465,0.8691588785046729,0.9893617021276596,0.9253731343283582,0.00021741020958344204,0.9911448107090678
+development_validation,default,Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv,9961,54,38,16930,0.9977604903347478,0.9968205369759774,0.9972902921771913,0.005391912131802297,0.9999656381439117
+development_validation,default,Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv,12607,34,2,13184,0.9998483239799788,0.9974277500378272,0.9986365702166339,0.0026896606281148643,0.9999253887641075
+development_validation,validation_selected,Monday-WorkingHours.pcap_ISCX.csv,56519,413,0,0,,0.0,0.0,0.007254268249841917,
+development_validation,validation_selected,Tuesday-WorkingHours.pcap_ISCX.csv,57979,303,0,2151,1.0,0.8765281173594132,0.9342019543973942,0.0051988607117120205,0.9990257036018882
+development_validation,validation_selected,Wednesday-workingHours.pcap_ISCX.csv,45116,327,0,0,,0.0,0.0,0.007195827740246023,
+development_validation,validation_selected,Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv,17964,209,1,352,0.9971671388101983,0.6274509803921569,0.7702407002188184,0.011500577780223408,0.9942960314468359
+development_validation,validation_selected,Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv,26619,210,0,0,,0.0,0.0,0.007827351000782735,
+development_validation,validation_selected,Friday-WorkingHours-Morning.pcap_ISCX.csv,22756,242,1,534,0.9981308411214953,0.6881443298969072,0.8146453089244852,0.010522654143838595,0.9911448107090678
+development_validation,validation_selected,Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv,9857,158,1,16967,0.999941065535125,0.9907737226277372,0.9953362860411228,0.01577633549675487,0.9999656381439117
+development_validation,validation_selected,Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv,12426,215,2,13184,0.9998483239799788,0.983954026419882,0.9918375023509498,0.01700814808954988,0.9999253887641075

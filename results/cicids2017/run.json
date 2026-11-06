@@ -1,0 +1,36 @@
+{
+  "status": "complete",
+  "train": {
+    "rows": 1668530,
+    "benign": 1402023,
+    "attacks": 266507,
+    "unique_feature_fingerprints": 1511634,
+    "attack_types": [
+      "benign",
+      "dos_goldeneye",
+      "dos_hulk",
+      "dos_slowhttptest",
+      "dos_slowloris",
+      "ftp_brute_force",
+      "heartbleed",
+      "ssh_brute_force"
+    ]
+  },
+  "threshold": 0.045,
+  "threshold_fpr_target": 0.01,
+  "model_sha256": "2881a6dbda3079fd5e96c58ed15750b74aec91bccc5ea4ed97c2938dd89be1cd",
+  "validation_unseen_attack_types": [
+    "infiltration",
+    "web_brute_force",
+    "web_sql_injection",
+    "web_xss"
+  ],
+  "test_unseen_attack_types": [
+    "bot",
+    "ddos",
+    "port_scan"
+  ],
+  "elapsed_seconds": 5808.362079299999,
+  "saved_model_roundtrip_verified": true,
+  "protocol_sha256": "e09c140b99aee2e7634fafbb74f8e285479f10d4c3c46c146b39af1bb4832d9a"
+}

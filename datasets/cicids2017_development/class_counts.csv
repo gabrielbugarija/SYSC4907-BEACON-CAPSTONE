@@ -1,0 +1,16 @@
+attack_type,development_validation,purged,train
+benign,251313,237961,1783823
+bot,535,9,1422
+ddos,13186,21557,93284
+dos_goldeneye,0,2017,8276
+dos_hulk,0,70794,160279
+dos_slowhttptest,0,1024,4475
+dos_slowloris,0,1219,4577
+ftp_brute_force,1403,849,5686
+heartbleed,0,0,11
+infiltration,0,5,31
+port_scan,16968,17700,124262
+ssh_brute_force,748,910,4239
+web_brute_force,263,60,1184
+web_sql_injection,8,0,13
+web_xss,82,13,557
