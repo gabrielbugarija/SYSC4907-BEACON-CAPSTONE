@@ -27,6 +27,8 @@ test results. `cybersecurity.csv` is not used by this entry point.
 Goal: Take existing cybersecurity datasets and preprocess them for the random
 forest model to digest.
 
+
+## Run
 # STEP-BY-STEP PLAN
 1. [x] Load the JSON files
    - data/raw/ contains the raw json datasets (csic_database.csv, cybersecurity.csv)
