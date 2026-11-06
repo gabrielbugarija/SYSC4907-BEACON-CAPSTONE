@@ -1,0 +1,81 @@
+{
+  "status": "passed",
+  "files": [
+    {
+      "file": "Monday-WorkingHours.pcap_ISCX.csv.gz",
+      "rows": 529918,
+      "passed": true
+    },
+    {
+      "file": "Tuesday-WorkingHours.pcap_ISCX.csv.gz",
+      "rows": 445909,
+      "passed": true
+    },
+    {
+      "file": "Wednesday-workingHours.pcap_ISCX.csv.gz",
+      "rows": 692703,
+      "passed": true
+    },
+    {
+      "file": "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv.gz",
+      "rows": 170366,
+      "passed": true
+    },
+    {
+      "file": "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv.gz",
+      "rows": 288602,
+      "passed": true
+    },
+    {
+      "file": "Friday-WorkingHours-Morning.pcap_ISCX.csv.gz",
+      "rows": 191033,
+      "passed": true
+    },
+    {
+      "file": "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv.gz",
+      "rows": 286467,
+      "passed": true
+    },
+    {
+      "file": "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv.gz",
+      "rows": 225745,
+      "passed": true
+    }
+  ],
+  "total_rows": 2830743,
+  "empty_rows_removed": 288602,
+  "labels": {
+    "benign": 2273097,
+    "ftp_brute_force": 7938,
+    "ssh_brute_force": 5897,
+    "dos_slowloris": 5796,
+    "dos_slowhttptest": 5499,
+    "dos_hulk": 231073,
+    "dos_goldeneye": 10293,
+    "heartbleed": 11,
+    "web_brute_force": 1507,
+    "web_xss": 652,
+    "web_sql_injection": 21,
+    "infiltration": 36,
+    "bot": 1966,
+    "port_scan": 158930,
+    "ddos": 128027
+  },
+  "cell_counts": {
+    "infinite_to_missing": 4376,
+    "window_sentinel_to_missing": 2442741,
+    "negative_to_missing": 3545,
+    "out_of_range_to_missing": 0,
+    "original_missing": 1358
+  },
+  "candidate_feature_count": 78,
+  "output_bytes": 405862506,
+  "checks": [
+    "Source and output SHA-256 hashes match manifest",
+    "All output files read back with expected schema, row counts and labels",
+    "No infinite or negative numeric features remain",
+    "Missing-value totals match cleanup records",
+    "Source records are ordered and unique within files",
+    "No label or metadata columns are in the feature allowlist"
+  ]
+}

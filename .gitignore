@@ -4,14 +4,14 @@ __pycache__/
 *.pyc
 src/__pycache__/
 
-# Local CIC-IDS2017 downloads and generated copies (documented in datasets/README.md)
+# Original downloads stay local; prepared training data is versioned.
 /datasets/MachineLearningCVE/
 /datasets/TrafficLabelling/
-/datasets/cicids2017_cleaned/
-/datasets/cicids2017_development/*.csv.gz
 
 # CIC-IDS2017 experiment binaries and per-flow ledgers
 /models/cicids2017/
 /results/cicids2017/*.csv.gz
 /models/cicids2017_development/
 /results/cicids2017_development/*.csv.gz
+/models/cicids2017_development_*/
+/results/cicids2017_development_*/

@@ -1,5 +1,24 @@
 ## Run the current model workflow
 
+### Train after pulling main
+
+The prepared CIC-IDS2017 captures and frozen split assignments are included in
+Git (about 400 MiB compressed). A normal clone or pull downloads them; Git LFS
+and the original raw CSV downloads are not required for training.
+
+```powershell
+git switch main
+git pull --ff-only origin main
+python -m pip install -r requirements.txt
+python -B -m src.main --retrain
+```
+
+Use `--retrain` on a fresh checkout: saved experiment results are versioned,
+but fitted models are local. This trains a new model using the included data
+and saves it and its evaluation in new timestamped directories.
+
+### Reuse a local model run
+
 From the repository root:
 
 ```powershell
@@ -18,8 +37,8 @@ python -B -m src.main --retrain
 ```
 
 New runs go into timestamped directories under `models/` and `results/`.
-The initial run needs the eight original CSVs in `datasets/TrafficLabelling/`;
-see the [data preparation guide](datasets/README.md). Incomplete preparation
+The eight original CSVs in `datasets/TrafficLabelling/` are needed only to
+rebuild the cleaned data; see the [data preparation guide](datasets/README.md). Incomplete preparation
 directories are not overwritten. These are development estimates, not independent
 test results. `cybersecurity.csv` is not used by this entry point.
 

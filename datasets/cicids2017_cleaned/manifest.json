@@ -1,0 +1,639 @@
+{
+  "status": "complete",
+  "source_directory": "C:\\Users\\Gabri\\Documents\\SYSC4907-BEACON-CAPSTONE\\datasets\\TrafficLabelling",
+  "release": "User-supplied original CIC-IDS2017 TrafficLabelling export; not corrected research release",
+  "encoding": {
+    "source": "cp1252",
+    "output": "utf-8"
+  },
+  "files": [
+    {
+      "source_file": "Monday-WorkingHours.pcap_ISCX.csv",
+      "source_sha256": "96f26aea87d513073769b48ce204c2921791149e1c6225f7db65a3fed7973820",
+      "source_bytes": 268649908,
+      "output_file": "Monday-WorkingHours.pcap_ISCX.csv.gz",
+      "output_sha256": "c225e7e769ad3fb0b3fd6c1bf00707e78f54bf99a1a33326189797a88f3ae48d",
+      "output_bytes": 94492319,
+      "original_missing": {
+        "flow_bytes_per_s": 64
+      },
+      "infinite_to_missing": {
+        "flow_bytes_per_s": 373,
+        "flow_packets_per_s": 437
+      },
+      "window_sentinel_to_missing": {
+        "init_win_bytes_forward": 224495,
+        "init_win_bytes_backward": 299094
+      },
+      "negative_to_missing": {
+        "flow_duration": 15,
+        "flow_bytes_per_s": 9,
+        "flow_packets_per_s": 15,
+        "flow_iat_mean": 15,
+        "flow_iat_max": 15,
+        "flow_iat_min": 512,
+        "fwd_header_length": 23,
+        "bwd_header_length": 17,
+        "min_seg_size_forward": 23
+      },
+      "out_of_range_to_missing": {},
+      "cleaned_missing": {
+        "flow_duration": 15,
+        "flow_bytes_per_s": 446,
+        "flow_packets_per_s": 452,
+        "flow_iat_mean": 15,
+        "flow_iat_max": 15,
+        "flow_iat_min": 512,
+        "fwd_header_length": 23,
+        "bwd_header_length": 17,
+        "init_win_bytes_forward": 224495,
+        "init_win_bytes_backward": 299094,
+        "min_seg_size_forward": 23
+      },
+      "labels": {
+        "benign": 529918
+      },
+      "input_rows": 529918,
+      "output_rows": 529918,
+      "empty_rows_removed": 0
+    },
+    {
+      "source_file": "Tuesday-WorkingHours.pcap_ISCX.csv",
+      "source_sha256": "ae9c88e10c41a8eb1ff454ae98bc513454925097d0b0b57180f94e79de445815",
+      "source_bytes": 174696560,
+      "output_file": "Tuesday-WorkingHours.pcap_ISCX.csv.gz",
+      "output_sha256": "c29745935ea323dd92fb3af9d4cff3478abcd2928c042c6d94a037f111f2037f",
+      "output_bytes": 66679138,
+      "original_missing": {
+        "flow_bytes_per_s": 201
+      },
+      "infinite_to_missing": {
+        "flow_bytes_per_s": 63,
+        "flow_packets_per_s": 264
+      },
+      "window_sentinel_to_missing": {
+        "init_win_bytes_forward": 200128,
+        "init_win_bytes_backward": 256599
+      },
+      "negative_to_missing": {
+        "flow_duration": 17,
+        "flow_packets_per_s": 17,
+        "flow_iat_mean": 17,
+        "flow_iat_max": 17,
+        "flow_iat_min": 505,
+        "fwd_header_length": 11,
+        "bwd_header_length": 5,
+        "min_seg_size_forward": 11
+      },
+      "out_of_range_to_missing": {},
+      "cleaned_missing": {
+        "flow_duration": 17,
+        "flow_bytes_per_s": 264,
+        "flow_packets_per_s": 281,
+        "flow_iat_mean": 17,
+        "flow_iat_max": 17,
+        "flow_iat_min": 505,
+        "fwd_header_length": 11,
+        "bwd_header_length": 5,
+        "init_win_bytes_forward": 200128,
+        "init_win_bytes_backward": 256599,
+        "min_seg_size_forward": 11
+      },
+      "labels": {
+        "benign": 432074,
+        "ftp_brute_force": 7938,
+        "ssh_brute_force": 5897
+      },
+      "input_rows": 445909,
+      "output_rows": 445909,
+      "empty_rows_removed": 0
+    },
+    {
+      "source_file": "Wednesday-workingHours.pcap_ISCX.csv",
+      "source_sha256": "ed538e85b84181e8897dedb3d37d365982f44b27eccd67c477581a8b65f3d170",
+      "source_bytes": 285642925,
+      "output_file": "Wednesday-workingHours.pcap_ISCX.csv.gz",
+      "output_sha256": "eb7eabb47e834e56d414073685bdb79217a63ac187a461f4ca5f91beefbfe3f9",
+      "output_bytes": 101684493,
+      "original_missing": {
+        "flow_bytes_per_s": 1008
+      },
+      "infinite_to_missing": {
+        "flow_bytes_per_s": 289,
+        "flow_packets_per_s": 1297
+      },
+      "window_sentinel_to_missing": {
+        "init_win_bytes_forward": 203253,
+        "init_win_bytes_backward": 335475
+      },
+      "negative_to_missing": {
+        "flow_duration": 21,
+        "flow_bytes_per_s": 16,
+        "flow_packets_per_s": 21,
+        "flow_iat_mean": 21,
+        "flow_iat_max": 21,
+        "flow_iat_min": 749,
+        "fwd_iat_min": 11,
+        "fwd_header_length": 1,
+        "min_seg_size_forward": 1
+      },
+      "out_of_range_to_missing": {},
+      "cleaned_missing": {
+        "flow_duration": 21,
+        "flow_bytes_per_s": 1313,
+        "flow_packets_per_s": 1318,
+        "flow_iat_mean": 21,
+        "flow_iat_max": 21,
+        "flow_iat_min": 749,
+        "fwd_iat_min": 11,
+        "fwd_header_length": 1,
+        "init_win_bytes_forward": 203253,
+        "init_win_bytes_backward": 335475,
+        "min_seg_size_forward": 1
+      },
+      "labels": {
+        "benign": 440031,
+        "dos_slowloris": 5796,
+        "dos_slowhttptest": 5499,
+        "dos_hulk": 231073,
+        "dos_goldeneye": 10293,
+        "heartbleed": 11
+      },
+      "input_rows": 692703,
+      "output_rows": 692703,
+      "empty_rows_removed": 0
+    },
+    {
+      "source_file": "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv",
+      "source_sha256": "e3deaff483d18b53b100a441dff9b8919416df8876b4edcc0f0d1e4bf48397d0",
+      "source_bytes": 92030223,
+      "output_file": "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv.gz",
+      "output_sha256": "2160a88cc05106f5462ee9d0c01fef2ae593ca411c1ad36b2cc88abf8178ce69",
+      "output_bytes": 24769284,
+      "original_missing": {
+        "flow_bytes_per_s": 20
+      },
+      "infinite_to_missing": {
+        "flow_bytes_per_s": 115,
+        "flow_packets_per_s": 135
+      },
+      "window_sentinel_to_missing": {
+        "init_win_bytes_forward": 81911,
+        "init_win_bytes_backward": 102373
+      },
+      "negative_to_missing": {
+        "flow_duration": 11,
+        "flow_bytes_per_s": 10,
+        "flow_packets_per_s": 11,
+        "flow_iat_mean": 11,
+        "flow_iat_max": 11,
+        "flow_iat_min": 263
+      },
+      "out_of_range_to_missing": {},
+      "cleaned_missing": {
+        "flow_duration": 11,
+        "flow_bytes_per_s": 145,
+        "flow_packets_per_s": 146,
+        "flow_iat_mean": 11,
+        "flow_iat_max": 11,
+        "flow_iat_min": 263,
+        "init_win_bytes_forward": 81911,
+        "init_win_bytes_backward": 102373
+      },
+      "labels": {
+        "benign": 168186,
+        "web_brute_force": 1507,
+        "web_xss": 652,
+        "web_sql_injection": 21
+      },
+      "input_rows": 458968,
+      "output_rows": 170366,
+      "empty_rows_removed": 288602
+    },
+    {
+      "source_file": "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv",
+      "source_sha256": "d74238e054023c8bd4d8056650463cadb25c100fb0e26ebd4272c07b5c022c4b",
+      "source_bytes": 108723183,
+      "output_file": "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv.gz",
+      "output_sha256": "29b12fa6300619be357f941f48dd80ad51600dd06b37c0f89f707190fc2b16a5",
+      "output_bytes": 35207121,
+      "original_missing": {
+        "flow_bytes_per_s": 18
+      },
+      "infinite_to_missing": {
+        "flow_bytes_per_s": 189,
+        "flow_packets_per_s": 207
+      },
+      "window_sentinel_to_missing": {
+        "init_win_bytes_forward": 102433,
+        "init_win_bytes_backward": 164351
+      },
+      "negative_to_missing": {
+        "flow_duration": 4,
+        "flow_bytes_per_s": 4,
+        "flow_packets_per_s": 4,
+        "flow_iat_mean": 4,
+        "flow_iat_max": 4,
+        "flow_iat_min": 353
+      },
+      "out_of_range_to_missing": {},
+      "cleaned_missing": {
+        "flow_duration": 4,
+        "flow_bytes_per_s": 211,
+        "flow_packets_per_s": 211,
+        "flow_iat_mean": 4,
+        "flow_iat_max": 4,
+        "flow_iat_min": 353,
+        "init_win_bytes_forward": 102433,
+        "init_win_bytes_backward": 164351
+      },
+      "labels": {
+        "benign": 288566,
+        "infiltration": 36
+      },
+      "input_rows": 288602,
+      "output_rows": 288602,
+      "empty_rows_removed": 0
+    },
+    {
+      "source_file": "Friday-WorkingHours-Morning.pcap_ISCX.csv",
+      "source_sha256": "c061cd98f39d8054aeaed6244a5129a20b3985983d0d022b860ae8aa07fe8d21",
+      "source_bytes": 75386737,
+      "output_file": "Friday-WorkingHours-Morning.pcap_ISCX.csv.gz",
+      "output_sha256": "587ce1567fa0567348e863988b85b601f0c492b38e75f7b021fb6064888f7b0a",
+      "output_bytes": 27558305,
+      "original_missing": {
+        "flow_bytes_per_s": 28
+      },
+      "infinite_to_missing": {
+        "flow_bytes_per_s": 94,
+        "flow_packets_per_s": 122
+      },
+      "window_sentinel_to_missing": {
+        "init_win_bytes_forward": 95834,
+        "init_win_bytes_backward": 118419
+      },
+      "negative_to_missing": {
+        "flow_duration": 9,
+        "flow_bytes_per_s": 8,
+        "flow_packets_per_s": 9,
+        "flow_iat_mean": 9,
+        "flow_iat_max": 9,
+        "flow_iat_min": 225
+      },
+      "out_of_range_to_missing": {},
+      "cleaned_missing": {
+        "flow_duration": 9,
+        "flow_bytes_per_s": 130,
+        "flow_packets_per_s": 131,
+        "flow_iat_mean": 9,
+        "flow_iat_max": 9,
+        "flow_iat_min": 225,
+        "init_win_bytes_forward": 95834,
+        "init_win_bytes_backward": 118419
+      },
+      "labels": {
+        "benign": 189067,
+        "bot": 1966
+      },
+      "input_rows": 191033,
+      "output_rows": 191033,
+      "empty_rows_removed": 0
+    },
+    {
+      "source_file": "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+      "source_sha256": "7e2ddaa80a5849ba629463296b6128436c161b4a32e8034bb5beae06b0c45e08",
+      "source_bytes": 101874777,
+      "output_file": "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv.gz",
+      "output_sha256": "2724a4ceb535aca485053da82b2d482f073ff2cb3a07bf8d7884a79b5f888466",
+      "output_bytes": 26234311,
+      "original_missing": {
+        "flow_bytes_per_s": 15
+      },
+      "infinite_to_missing": {
+        "flow_bytes_per_s": 356,
+        "flow_packets_per_s": 371
+      },
+      "window_sentinel_to_missing": {
+        "init_win_bytes_forward": 60210,
+        "init_win_bytes_backward": 76942
+      },
+      "negative_to_missing": {
+        "flow_duration": 36,
+        "flow_bytes_per_s": 36,
+        "flow_packets_per_s": 36,
+        "flow_iat_mean": 36,
+        "flow_iat_max": 36,
+        "flow_iat_min": 176
+      },
+      "out_of_range_to_missing": {},
+      "cleaned_missing": {
+        "flow_duration": 36,
+        "flow_bytes_per_s": 407,
+        "flow_packets_per_s": 407,
+        "flow_iat_mean": 36,
+        "flow_iat_max": 36,
+        "flow_iat_min": 176,
+        "init_win_bytes_forward": 60210,
+        "init_win_bytes_backward": 76942
+      },
+      "labels": {
+        "benign": 127537,
+        "port_scan": 158930
+      },
+      "input_rows": 286467,
+      "output_rows": 286467,
+      "empty_rows_removed": 0
+    },
+    {
+      "source_file": "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv",
+      "source_sha256": "1f779b4f0d78f9225554c4de53b5a2c07912b60dcd136ee4c5c1d0d2496b7cc4",
+      "source_bytes": 96101069,
+      "output_file": "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv.gz",
+      "output_sha256": "75147abbaf635fe93b333bf38a84cb0a50bf012f3adcc8c7a0527eb1eba2a602",
+      "output_bytes": 29237535,
+      "original_missing": {
+        "flow_bytes_per_s": 4
+      },
+      "infinite_to_missing": {
+        "flow_bytes_per_s": 30,
+        "flow_packets_per_s": 34
+      },
+      "window_sentinel_to_missing": {
+        "init_win_bytes_forward": 32925,
+        "init_win_bytes_backward": 88299
+      },
+      "negative_to_missing": {
+        "flow_duration": 2,
+        "flow_bytes_per_s": 2,
+        "flow_packets_per_s": 2,
+        "flow_iat_mean": 2,
+        "flow_iat_max": 2,
+        "flow_iat_min": 108,
+        "fwd_iat_min": 6
+      },
+      "out_of_range_to_missing": {},
+      "cleaned_missing": {
+        "flow_duration": 2,
+        "flow_bytes_per_s": 36,
+        "flow_packets_per_s": 36,
+        "flow_iat_mean": 2,
+        "flow_iat_max": 2,
+        "flow_iat_min": 108,
+        "fwd_iat_min": 6,
+        "init_win_bytes_forward": 32925,
+        "init_win_bytes_backward": 88299
+      },
+      "labels": {
+        "benign": 97718,
+        "ddos": 128027
+      },
+      "input_rows": 225745,
+      "output_rows": 225745,
+      "empty_rows_removed": 0
+    }
+  ],
+  "total_input_rows": 3119345,
+  "total_output_rows": 2830743,
+  "empty_rows_removed": 288602,
+  "labels": {
+    "benign": 2273097,
+    "ftp_brute_force": 7938,
+    "ssh_brute_force": 5897,
+    "dos_slowloris": 5796,
+    "dos_slowhttptest": 5499,
+    "dos_hulk": 231073,
+    "dos_goldeneye": 10293,
+    "heartbleed": 11,
+    "web_brute_force": 1507,
+    "web_xss": 652,
+    "web_sql_injection": 21,
+    "infiltration": 36,
+    "bot": 1966,
+    "port_scan": 158930,
+    "ddos": 128027
+  },
+  "columns": [
+    "flow_id",
+    "source_ip",
+    "source_port",
+    "destination_ip",
+    "destination_port",
+    "protocol",
+    "timestamp",
+    "flow_duration",
+    "total_fwd_packets",
+    "total_backward_packets",
+    "total_length_of_fwd_packets",
+    "total_length_of_bwd_packets",
+    "fwd_packet_length_max",
+    "fwd_packet_length_min",
+    "fwd_packet_length_mean",
+    "fwd_packet_length_std",
+    "bwd_packet_length_max",
+    "bwd_packet_length_min",
+    "bwd_packet_length_mean",
+    "bwd_packet_length_std",
+    "flow_bytes_per_s",
+    "flow_packets_per_s",
+    "flow_iat_mean",
+    "flow_iat_std",
+    "flow_iat_max",
+    "flow_iat_min",
+    "fwd_iat_total",
+    "fwd_iat_mean",
+    "fwd_iat_std",
+    "fwd_iat_max",
+    "fwd_iat_min",
+    "bwd_iat_total",
+    "bwd_iat_mean",
+    "bwd_iat_std",
+    "bwd_iat_max",
+    "bwd_iat_min",
+    "fwd_psh_flags",
+    "bwd_psh_flags",
+    "fwd_urg_flags",
+    "bwd_urg_flags",
+    "fwd_header_length",
+    "bwd_header_length",
+    "fwd_packets_per_s",
+    "bwd_packets_per_s",
+    "min_packet_length",
+    "max_packet_length",
+    "packet_length_mean",
+    "packet_length_std",
+    "packet_length_variance",
+    "fin_flag_count",
+    "syn_flag_count",
+    "rst_flag_count",
+    "psh_flag_count",
+    "ack_flag_count",
+    "urg_flag_count",
+    "cwe_flag_count",
+    "ece_flag_count",
+    "down_up_ratio",
+    "average_packet_size",
+    "avg_fwd_segment_size",
+    "avg_bwd_segment_size",
+    "fwd_avg_bytes_bulk",
+    "fwd_avg_packets_bulk",
+    "fwd_avg_bulk_rate",
+    "bwd_avg_bytes_bulk",
+    "bwd_avg_packets_bulk",
+    "bwd_avg_bulk_rate",
+    "subflow_fwd_packets",
+    "subflow_fwd_bytes",
+    "subflow_bwd_packets",
+    "subflow_bwd_bytes",
+    "init_win_bytes_forward",
+    "init_win_bytes_backward",
+    "act_data_pkt_fwd",
+    "min_seg_size_forward",
+    "active_mean",
+    "active_std",
+    "active_max",
+    "active_min",
+    "idle_mean",
+    "idle_std",
+    "idle_max",
+    "idle_min",
+    "original_label",
+    "attack_type",
+    "label",
+    "source_file",
+    "source_row",
+    "capture_day"
+  ],
+  "metadata_columns": [
+    "flow_id",
+    "source_ip",
+    "source_port",
+    "destination_ip",
+    "timestamp",
+    "original_label",
+    "attack_type",
+    "label",
+    "source_file",
+    "source_row",
+    "capture_day"
+  ],
+  "candidate_feature_columns": [
+    "destination_port",
+    "protocol",
+    "flow_duration",
+    "total_fwd_packets",
+    "total_backward_packets",
+    "total_length_of_fwd_packets",
+    "total_length_of_bwd_packets",
+    "fwd_packet_length_max",
+    "fwd_packet_length_min",
+    "fwd_packet_length_mean",
+    "fwd_packet_length_std",
+    "bwd_packet_length_max",
+    "bwd_packet_length_min",
+    "bwd_packet_length_mean",
+    "bwd_packet_length_std",
+    "flow_bytes_per_s",
+    "flow_packets_per_s",
+    "flow_iat_mean",
+    "flow_iat_std",
+    "flow_iat_max",
+    "flow_iat_min",
+    "fwd_iat_total",
+    "fwd_iat_mean",
+    "fwd_iat_std",
+    "fwd_iat_max",
+    "fwd_iat_min",
+    "bwd_iat_total",
+    "bwd_iat_mean",
+    "bwd_iat_std",
+    "bwd_iat_max",
+    "bwd_iat_min",
+    "fwd_psh_flags",
+    "bwd_psh_flags",
+    "fwd_urg_flags",
+    "bwd_urg_flags",
+    "fwd_header_length",
+    "bwd_header_length",
+    "fwd_packets_per_s",
+    "bwd_packets_per_s",
+    "min_packet_length",
+    "max_packet_length",
+    "packet_length_mean",
+    "packet_length_std",
+    "packet_length_variance",
+    "fin_flag_count",
+    "syn_flag_count",
+    "rst_flag_count",
+    "psh_flag_count",
+    "ack_flag_count",
+    "urg_flag_count",
+    "cwe_flag_count",
+    "ece_flag_count",
+    "down_up_ratio",
+    "average_packet_size",
+    "avg_fwd_segment_size",
+    "avg_bwd_segment_size",
+    "fwd_avg_bytes_bulk",
+    "fwd_avg_packets_bulk",
+    "fwd_avg_bulk_rate",
+    "bwd_avg_bytes_bulk",
+    "bwd_avg_packets_bulk",
+    "bwd_avg_bulk_rate",
+    "subflow_fwd_packets",
+    "subflow_fwd_bytes",
+    "subflow_bwd_packets",
+    "subflow_bwd_bytes",
+    "init_win_bytes_forward",
+    "init_win_bytes_backward",
+    "act_data_pkt_fwd",
+    "min_seg_size_forward",
+    "active_mean",
+    "active_std",
+    "active_max",
+    "active_min",
+    "idle_mean",
+    "idle_std",
+    "idle_max",
+    "idle_min"
+  ],
+  "categorical_feature_columns": [
+    "protocol"
+  ],
+  "label_mapping": {
+    "BENIGN": "benign",
+    "DDoS": "ddos",
+    "PortScan": "port_scan",
+    "Bot": "bot",
+    "Infiltration": "infiltration",
+    "FTP-Patator": "ftp_brute_force",
+    "SSH-Patator": "ssh_brute_force",
+    "DoS slowloris": "dos_slowloris",
+    "DoS Slowhttptest": "dos_slowhttptest",
+    "DoS Hulk": "dos_hulk",
+    "DoS GoldenEye": "dos_goldeneye",
+    "Heartbleed": "heartbleed",
+    "Web Attack \u2013 Brute Force": "web_brute_force",
+    "Web Attack \u2013 XSS": "web_xss",
+    "Web Attack \u2013 Sql Injection": "web_sql_injection"
+  },
+  "dropped_columns": [
+    "Fwd Header Length.1"
+  ],
+  "script_sha256": "dfe7c3f45f2cd8a89cbaabea8a05f292232766a1799b564e4896e5f9154fc545",
+  "pandas": "2.2.3",
+  "numpy": "2.2.4",
+  "elapsed_seconds": 219.78827100000035,
+  "policies": [
+    "Original source files are unchanged; MachineLearningCVE is not combined with these rows.",
+    "All-empty records removed; unknown/missing labels on nonempty records cause failure.",
+    "Duplicate header-length column dropped only after equality checks.",
+    "Infinite, negative, and invalid port/protocol values become missing; window -1 means unavailable.",
+    "No imputation, scaling, fitting, resampling, or class balancing performed.",
+    "No event deduplication performed: repeated traffic may be real. Check duplicates before splitting.",
+    "Timestamp is preserved verbatim without timezone or precision assumptions.",
+    "Identifiers, source ports, capture metadata and labels are excluded from candidate predictors.",
+    "Features describe completed flows; they are not all available at connection start.",
+    "Original attack-label and flow-extraction errors are not corrected by this cleanup."
+  ]
+}

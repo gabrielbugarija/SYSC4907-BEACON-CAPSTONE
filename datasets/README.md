@@ -1,5 +1,20 @@
 # CIC-IDS2017 local data
 
+## Included training data
+
+A normal clone or pull includes the eight compressed captures and their manifest
+in `cicids2017_cleaned/`, plus `cicids2017_development/assignments.csv.gz` and
+the split metadata. These are all the datasets needed for development training;
+pandas reads the compressed files directly. No Git LFS setup is required.
+
+After installing `requirements.txt`, run `python -B -m src.main --retrain` from
+the repository root. It reuses the prepared data and creates a new local model
+and results directory. The source paths recorded in the manifests describe the
+original preparation machine; training resolves inputs relative to this repository.
+Keep the cleaned manifest byte-for-byte intact because the split verifies its hash.
+
+## Original downloads
+
 The downloaded `MachineLearningCVE/` and `TrafficLabelling/` directories contain
 two exports of the same eight capture files. Do not concatenate the two exports
 as independent observations. The cleaner uses **TrafficLabelling** because it
@@ -83,8 +98,8 @@ have not been resolved. A simple random row split does not establish performance
 on new hosts, captures or attack scenarios. Agree on the split and compatible
 feature definitions with the CSE-CIC-IDS2018 integration before fitting.
 
-Raw downloads and generated copies are ignored by Git; the cleaner and this
-documentation are intended to be committed on the integration branch.
+Raw downloads are ignored by Git. The prepared captures and frozen development
+assignments are tracked so collaborators can train directly after pulling main.
 
 ## Class-weighted forest experiment
 
