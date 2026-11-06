@@ -1,0 +1,19 @@
+{
+  "status": "preparing",
+  "purpose": "development only",
+  "source_manifest_sha256": "d96f872f43b99f852752f50573aa2a5959a86f8fef3010dda82ba162982e5bd4",
+  "script_sha256": "bf70ed733e3212c080734dd1319fcd8fc6eb82bdba1f75dd902775443692221a",
+  "assignment": "SHA256 of seed 42, capture filename and one-minute timestamp block; first 8 digest bytes modulo 5 == 0 selects validation",
+  "design_revision": "Five-minute blocks left no retained validation DDoS rows; changed to one-minute blocks before any fitting or scoring.",
+  "overlap": "Purge validation rows with feature fingerprints or capture-scoped flow IDs present in training",
+  "metadata_predictors": false,
+  "external_evaluation": "pending separate captures; CIC-IDS2018 not present",
+  "limitations": [
+    "All CIC-IDS2017 data was previously examined; this is not an unseen final holdout.",
+    "Hosts and attack campaigns can occur in both development partitions.",
+    "Blocks use source timestamps as recorded, with day-first parsing and no inferred timezone or AM/PM repair.",
+    "Long flows may span blocks; identical flow IDs are purged, but broader temporal dependence may remain.",
+    "Purging changes the validation distribution; all excluded counts are reported.",
+    "Original labeling/extraction issues remain."
+  ]
+}
