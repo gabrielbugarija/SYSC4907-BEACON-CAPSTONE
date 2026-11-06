@@ -1,4 +1,29 @@
-## ISSUE: CREATE DIGESTIBLE DATA INSTANCES FOR THE RANDOM FOREST MODEL
+## Run the current model workflow
+
+From the repository root:
+
+```powershell
+python -B -m src.main
+```
+
+This runs CIC-IDS2017 cleaning, development split preparation, and training with
+development evaluation. Completed preparation stages are reused. If the default
+model run is already complete, it displays saved metrics and paths instead of
+training again. This command does not classify new traffic.
+
+To train again while keeping earlier models and results:
+
+```powershell
+python -B -m src.main --retrain
+```
+
+New runs go into timestamped directories under `models/` and `results/`.
+The initial run needs the eight original CSVs in `datasets/TrafficLabelling/`;
+see the [data preparation guide](datasets/README.md). Incomplete preparation
+directories are not overwritten. These are development estimates, not independent
+test results. `cybersecurity.csv` is not used by this entry point.
+
+## Legacy baseline preparation
 Goal: Take existing cybersecurity datasets and preprocess them for the random
 forest model to digest.
 
@@ -14,3 +39,19 @@ forest model to digest.
 7. [x] Place processed datasets inside the data/processed/ directory for random forest model consumption
 
 # PROBLEMS TO FIX (IF ANY)
+
+## CIC-IDS2017 integration
+
+The CIC-IDS2017 experiment uses a separate class-weighted Random Forest and
+preserves the existing event-level models. Place the original labeled flow CSVs
+in `datasets/TrafficLabelling/`, then run from the repository root:
+
+```powershell
+python -B -m src.clean_cicids2017
+python -B -m src.train_cicids2017
+```
+
+Both commands require fresh output directories. See the
+[data preparation guide](datasets/README.md) and
+[evaluation protocol and results](results/cicids2017/README.md) for input
+contracts, capture-day splits and known dataset limitations.
