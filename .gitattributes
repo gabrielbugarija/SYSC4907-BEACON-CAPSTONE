@@ -1,3 +1,4 @@
 # Preserve the exact manifest bytes referenced by the frozen split SHA-256.
 datasets/cicids2017_cleaned/*.json -text whitespace=cr-at-eol
+datasets/cicids2017_development/manifest.json text eol=crlf
 datasets/**/*.csv.gz binary

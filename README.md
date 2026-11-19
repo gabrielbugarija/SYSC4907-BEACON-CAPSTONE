@@ -1,5 +1,29 @@
 ## Run the current model workflow
 
+### Verify the CIC-IDS2017 model testing inputs
+
+Place the saved development model at
+`models/cicids2017_development/balanced_random_forest.joblib`. The artifact is
+local. Its expected SHA-256 is recorded in `results/cicids2017_development/run.json`.
+From the repository root, run:
+
+```powershell
+python -m pip install -r requirements.txt pytest
+python -m pytest tests/model/
+```
+
+This read-only check verifies the bundle before loading it, checks the feature
+order and threshold, and streams the development-validation rows selected by
+the frozen assignment ledger. It verifies the source captures and checks the
+row count against the split manifest. This partition was used for threshold selection.
+
+Model checks and feature ordering live in `tests/model/model_inputs.py`.
+Each dataset reader yields a pair of tables per batch: model features and
+metadata (including the ground-truth label). The 2017 reader owns its frozen
+split checks. To add CIC-IDS2018, give it a reader that maps its column names,
+units and missing-value conventions to the model's schema, then passes the
+feature table to `model_features`. Use that capture's own provenance and rows.
+
 ### Train after pulling main
 
 The prepared CIC-IDS2017 captures and frozen split assignments are included in
