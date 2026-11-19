@@ -28,9 +28,9 @@ It scores three saved validation flows twice and compares their scores and flags
 with the original run, including a flow exactly at the saved threshold.
 
 Run `python -m tests.model.evaluate` to score every 2017 development-validation flow
-with the saved model and threshold. The command prints the confusion matrix counts,
-overall metrics, recall by attack type, and the source rows of missed attacks.
-It also writes the report to `results/model_testing/cicids2017_validation.json`.
+with the saved model and threshold. The terminal shows flows scored, attack flows
+caught and missed, and false alarms. The full report, including recall by attack
+type and source rows for misses, is saved to `results/model_testing/cicids2017_validation.json`.
 
 For the execution benchmark, run `python -m tests.model.benchmark` in a fresh
 process using the model-testing environment. The JSON report at

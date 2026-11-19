@@ -39,6 +39,7 @@ def evaluate(bundle, batches):
 
 def main():
     bundle, run = load_recorded_model()
+    bundle["model"].set_params(classifier__verbose=0)
     report = evaluate(bundle, validation_batches(bundle, run))
     report.update(dataset="CIC-IDS2017", partition=PARTITION, threshold=bundle["threshold"],
                   model_sha256=run["model_sha256"],
@@ -47,7 +48,11 @@ def main():
     output.parent.mkdir(parents=True, exist_ok=True)
     rendered = json.dumps(report, indent=2, allow_nan=False)
     output.write_text(rendered + "\n", encoding="utf-8")
-    print(rendered)
+    counts = report["metrics"]
+    print(f"Flows scored: {report['flows']:,}")
+    print(f"Attack flows caught: {counts['tp']:,}")
+    print(f"Attack flows missed: {counts['fn']:,}")
+    print(f"False alarms: {counts['fp']:,}")
 
 
 if __name__ == "__main__":
