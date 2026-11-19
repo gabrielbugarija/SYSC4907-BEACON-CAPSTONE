@@ -27,10 +27,26 @@ To run just the prediction check, use `python -m pytest tests/model/test_model_p
 It scores three saved validation flows twice and compares their scores and flags
 with the original run, including a flow exactly at the saved threshold.
 
-Run `python -m tests.model.evaluate` to score every 2017 development-validation flow
-with the saved model and threshold. The terminal shows flows scored, attack flows
-caught and missed, and false alarms. The full report, including recall by attack
-type and source rows for misses, is saved to `results/model_testing/cicids2017_validation.json`.
+To rerun the evaluation from the repository root on Windows:
+
+```powershell
+.\.venv\Scripts\python.exe -m tests.model.evaluate
+```
+
+The saved model scores every CIC-IDS2017 development-validation flow and flags
+scores at or above `0.025`. When scoring finishes, the terminal prints four lines:
+
+```text
+Flows scored: 284,506
+Attack flows caught: 33,188 of 33,193 (99.98%)
+Attack flows missed: 5
+False alarms: 2,077 of 251,313 benign flows (0.83%)
+```
+
+The catch rate is the share of labeled attack flows flagged. The false-alarm
+rate is the share of labeled benign flows flagged. Each run saves the
+[full evaluation report](results/model_testing/cicids2017_validation.json),
+including recall by attack type and the source file, row, and score for each miss.
 
 For the execution benchmark, run `python -m tests.model.benchmark` in a fresh
 process using the model-testing environment. The JSON report at

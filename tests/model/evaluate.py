@@ -49,10 +49,12 @@ def main():
     rendered = json.dumps(report, indent=2, allow_nan=False)
     output.write_text(rendered + "\n", encoding="utf-8")
     counts = report["metrics"]
+    attacks = counts["tp"] + counts["fn"]
+    benign = counts["tn"] + counts["fp"]
     print(f"Flows scored: {report['flows']:,}")
-    print(f"Attack flows caught: {counts['tp']:,}")
+    print(f"Attack flows caught: {counts['tp']:,} of {attacks:,} ({counts['recall']:.2%})")
     print(f"Attack flows missed: {counts['fn']:,}")
-    print(f"False alarms: {counts['fp']:,}")
+    print(f"False alarms: {counts['fp']:,} of {benign:,} benign flows ({counts['false_positive_rate']:.2%})")
 
 
 if __name__ == "__main__":
