@@ -12,6 +12,7 @@ from .model_inputs import load_recorded_model
 
 
 def evaluate(bundle, batches):
+    """Score validation batches and summarize overall and per-attack results."""
     model = bundle["model"]
     np.testing.assert_array_equal(model.classes_, [0, 1])
     results = []
@@ -30,14 +31,26 @@ def evaluate(bundle, batches):
     categories = []
     for name, group in attacks.groupby("attack_type"):
         caught = int(group.flagged.sum())
-        categories.append(dict(attack_type=name, flows=len(group), caught=caught,
-                               missed=len(group) - caught, recall=caught / len(group)))
+        categories.append(
+            dict(
+                attack_type=name,
+                flows=len(group),
+                caught=caught,
+                missed=len(group) - caught,
+                recall=caught / len(group),
+            )
+        )
     misses = attacks.loc[~attacks.flagged, ["source_file", "source_row", "attack_type", "score"]]
-    return dict(flows=len(rows), metrics=summary, attack_categories=categories,
-                missed_attacks=misses.to_dict("records"))
+    return dict(
+        flows=len(rows),
+        metrics=summary,
+        attack_categories=categories,
+        missed_attacks=misses.to_dict("records"),
+    )
 
 
 def main():
+    """Replay the recorded validation split and write a JSON report."""
     bundle, run = load_recorded_model()
     bundle["model"].set_params(classifier__verbose=0)
     report = evaluate(bundle, validation_batches(bundle, run))

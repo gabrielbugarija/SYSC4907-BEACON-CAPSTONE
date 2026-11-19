@@ -9,6 +9,7 @@ from .model_inputs import load_recorded_model, model_features
 
 
 def test_known_flow_predictions():
+    """Keep saved example scores and threshold decisions reproducible."""
     bundle, _ = load_recorded_model()
     model = bundle["model"]
     threshold = bundle["threshold"]

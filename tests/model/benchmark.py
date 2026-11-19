@@ -14,6 +14,7 @@ from .model_inputs import ROOT, load_recorded_model, model_features
 
 
 def benchmark_calls(model, threshold, frames, repeats=50):
+    """Measure prediction latency for repeated calls over prepared input frames."""
     def score(frame):
         return model.predict_proba(frame)[:, 1] >= threshold
 
@@ -28,13 +29,17 @@ def benchmark_calls(model, threshold, frames, repeats=50):
         durations.append(time.perf_counter() - start)
 
     size = len(frames[0])
-    return dict(flows_per_call=size, measured_calls=repeats,
-                median_ms=float(np.median(durations) * 1000),
-                p95_ms=float(np.percentile(durations, 95) * 1000),
-                flows_per_second=size * repeats / sum(durations))
+    return dict(
+        flows_per_call=size,
+        measured_calls=repeats,
+        median_ms=float(np.median(durations) * 1000),
+        p95_ms=float(np.percentile(durations, 95) * 1000),
+        flows_per_second=size * repeats / sum(durations),
+    )
 
 
 def main():
+    """Benchmark model loading, inference latency, and process memory use."""
     process = psutil.Process()
     mib = 1024 ** 2
     baseline = process.memory_info().rss / mib
@@ -48,8 +53,10 @@ def main():
 
     features = bundle["features"]
     manifest = json.loads((CLEANED / "manifest.json").read_text(encoding="utf-8"))
-    parts = [pd.read_csv(CLEANED / entry["output_file"], usecols=features, nrows=128)
-             for entry in manifest["files"]]
+    parts = [
+        pd.read_csv(CLEANED / entry["output_file"], usecols=features, nrows=128)
+        for entry in manifest["files"]
+    ]
     batch = model_features(pd.concat(parts, ignore_index=True), features)
     singles = [batch.iloc[[i]] for i in np.linspace(0, len(batch) - 1, 50, dtype=int)]
     single_result = benchmark_calls(model, bundle["threshold"], singles)
@@ -69,8 +76,14 @@ def main():
         input_selection="First 128 cleaned flows per capture; 50 evenly spaced rows for single calls.",
         timing="Prepared float32 input through predict_proba and threshold decision; warmed before timing.",
         single=single_result, batch=batch_result,
-        process_memory_mib=dict(before_load=baseline, after_load=loaded, load_increase=loaded-baseline,
-                                after_scoring=memory.rss / mib, lifetime_peak=peak))
+        process_memory_mib=dict(
+            before_load=baseline,
+            after_load=loaded,
+            load_increase=loaded - baseline,
+            after_scoring=memory.rss / mib,
+            lifetime_peak=peak,
+        ),
+    )
     output = ROOT / "results/model_testing/cicids2017_benchmark.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     rendered = json.dumps(report, indent=2, allow_nan=False)
