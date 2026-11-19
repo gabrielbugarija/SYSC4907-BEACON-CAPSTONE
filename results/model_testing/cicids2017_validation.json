@@ -1,0 +1,110 @@
+{
+  "flows": 284506,
+  "metrics": {
+    "tn": 249236,
+    "fp": 2077,
+    "fn": 5,
+    "tp": 33188,
+    "recall": 0.9998493658301449,
+    "precision": 0.9411030767049482,
+    "f1": 0.9695871921470098,
+    "false_positive_rate": 0.008264594350471324,
+    "average_precision": 0.9998066354646323,
+    "accuracy": 0.992682052399598
+  },
+  "attack_categories": [
+    {
+      "attack_type": "bot",
+      "flows": 535,
+      "caught": 534,
+      "missed": 1,
+      "recall": 0.9981308411214953
+    },
+    {
+      "attack_type": "ddos",
+      "flows": 13186,
+      "caught": 13184,
+      "missed": 2,
+      "recall": 0.9998483239799788
+    },
+    {
+      "attack_type": "ftp_brute_force",
+      "flows": 1403,
+      "caught": 1403,
+      "missed": 0,
+      "recall": 1.0
+    },
+    {
+      "attack_type": "port_scan",
+      "flows": 16968,
+      "caught": 16967,
+      "missed": 1,
+      "recall": 0.999941065535125
+    },
+    {
+      "attack_type": "ssh_brute_force",
+      "flows": 748,
+      "caught": 748,
+      "missed": 0,
+      "recall": 1.0
+    },
+    {
+      "attack_type": "web_brute_force",
+      "flows": 263,
+      "caught": 262,
+      "missed": 1,
+      "recall": 0.9961977186311787
+    },
+    {
+      "attack_type": "web_sql_injection",
+      "flows": 8,
+      "caught": 8,
+      "missed": 0,
+      "recall": 1.0
+    },
+    {
+      "attack_type": "web_xss",
+      "flows": 82,
+      "caught": 82,
+      "missed": 0,
+      "recall": 1.0
+    }
+  ],
+  "missed_attacks": [
+    {
+      "source_file": "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv",
+      "source_row": 12713,
+      "attack_type": "web_brute_force",
+      "score": 0.01
+    },
+    {
+      "source_file": "Friday-WorkingHours-Morning.pcap_ISCX.csv",
+      "source_row": 111637,
+      "attack_type": "bot",
+      "score": 0.015
+    },
+    {
+      "source_file": "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+      "source_row": 257878,
+      "attack_type": "port_scan",
+      "score": 0.0
+    },
+    {
+      "source_file": "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv",
+      "source_row": 45377,
+      "attack_type": "ddos",
+      "score": 0.0
+    },
+    {
+      "source_file": "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv",
+      "source_row": 161966,
+      "attack_type": "ddos",
+      "score": 0.0
+    }
+  ],
+  "dataset": "CIC-IDS2017",
+  "partition": "development_validation",
+  "threshold": 0.025,
+  "model_sha256": "2aa1f27191d1a0f7e7f94dec4b632ef30371537b016977c114087bdb07d2b2b6",
+  "evaluation_note": "The decision threshold was selected on this development split."
+}

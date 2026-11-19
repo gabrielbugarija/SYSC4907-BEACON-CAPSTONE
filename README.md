@@ -1,21 +1,43 @@
 ## Run the current model workflow
 
-### Verify the CIC-IDS2017 model testing inputs
+### Reproduce the saved CIC-IDS2017 model run
 
-Place the saved development model at
-`models/cicids2017_development/balanced_random_forest.joblib`. The artifact is
-local. Its expected SHA-256 is recorded in `results/cicids2017_development/run.json`.
-From the repository root, run:
+This branch includes the exact fitted model, eight prepared captures and their
+frozen validation assignments in Git. Use 64-bit CPython 3.13 (tested on
+Windows with 3.13.1). From PowerShell:
 
 ```powershell
-python -m pip install -r requirements.txt pytest
-python -m pytest tests/model/
+git clone --branch 11-develop-model-testing-workflow https://github.com/gabrielbugarija/SYSC4907-BEACON-CAPSTONE.git
+cd SYSC4907-BEACON-CAPSTONE
+py -3.13 -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements-model-testing.txt
+.\.venv\Scripts\python -m pytest tests/model/
+.\.venv\Scripts\python -m tests.model.evaluate
+.\.venv\Scripts\python -m tests.model.benchmark
 ```
 
-This read-only check verifies the bundle before loading it, checks the feature
-order and threshold, and streams the development-validation rows selected by
-the frozen assignment ledger. It verifies the source captures and checks the
+On macOS/Linux use `python3.13 -m venv .venv` and `.venv/bin/python`.
+Each command verifies the bundle's SHA-256 against
+`results/cicids2017_development/run.json` before loading it. The tests check the feature
+order and threshold, and stream the development-validation rows selected by
+the frozen assignment ledger. The reader verifies the source captures and checks the
 row count against the split manifest. This partition was used for threshold selection.
+
+To run just the prediction check, use `python -m pytest tests/model/test_model_predictions.py`.
+It scores three saved validation flows twice and compares their scores and flags
+with the original run, including a flow exactly at the saved threshold.
+
+Run `python -m tests.model.evaluate` to score every 2017 development-validation flow
+with the saved model and threshold. The command prints the confusion matrix counts,
+overall metrics, recall by attack type, and the source rows of missed attacks.
+It also writes the report to `results/model_testing/cicids2017_validation.json`.
+
+For the execution benchmark, run `python -m tests.model.benchmark` in a fresh
+process using the model-testing environment. The JSON report at
+`results/model_testing/cicids2017_benchmark.json` records verified bundle load
+time, warmed single-flow and batch scoring times, throughput, and process memory.
+Load timing starts after the benchmark module imports. The process peak includes
+reading the sample flows. Results depend on the machine and filesystem cache.
 
 Model checks and feature ordering live in `tests/model/model_inputs.py`.
 Each dataset reader yields a pair of tables per batch: model features and
@@ -37,9 +59,8 @@ python -m pip install -r requirements.txt
 python -B -m src.main --retrain
 ```
 
-Use `--retrain` on a fresh checkout: saved experiment results are versioned,
-but fitted models are local. This trains a new model using the included data
-and saves it and its evaluation in new timestamped directories.
+Use `--retrain` when creating a new experiment. It fits a new model using the
+included data and saves it and its evaluation in new timestamped directories.
 
 ### Reuse a local model run
 

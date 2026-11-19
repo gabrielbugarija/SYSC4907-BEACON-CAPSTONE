@@ -2,3 +2,4 @@
 datasets/cicids2017_cleaned/*.json -text whitespace=cr-at-eol
 datasets/cicids2017_development/manifest.json text eol=crlf
 datasets/**/*.csv.gz binary
+models/cicids2017_development/balanced_random_forest.joblib binary

@@ -1,0 +1,32 @@
+{
+  "platform": "Windows-11-10.0.26200-SP0",
+  "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "python": "3.13.1",
+  "sklearn": "1.9.1",
+  "workers": 4,
+  "model_sha256": "2aa1f27191d1a0f7e7f94dec4b632ef30371537b016977c114087bdb07d2b2b6",
+  "verified_load_seconds": 0.8457959999996092,
+  "input_selection": "First 128 cleaned flows per capture; 50 evenly spaced rows for single calls.",
+  "timing": "Prepared float32 input through predict_proba and threshold decision; warmed before timing.",
+  "single": {
+    "flows_per_call": 1,
+    "measured_calls": 50,
+    "median_ms": 38.555449999876146,
+    "p95_ms": 40.2659550001772,
+    "flows_per_second": 26.191488803312133
+  },
+  "batch": {
+    "flows_per_call": 1024,
+    "measured_calls": 50,
+    "median_ms": 50.08904999931474,
+    "p95_ms": 64.25495500025136,
+    "flows_per_second": 20817.1681788482
+  },
+  "process_memory_mib": {
+    "before_load": 128.1015625,
+    "after_load": 269.40625,
+    "load_increase": 141.3046875,
+    "after_scoring": 278.01953125,
+    "lifetime_peak": 372.94921875
+  }
+}

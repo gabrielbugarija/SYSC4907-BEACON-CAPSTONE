@@ -1,0 +1,10 @@
+# Saved-model replay environment (CPython 3.13).
+numpy==2.2.4
+pandas==2.2.3
+scipy==1.15.3
+scikit-learn==1.9.1
+joblib==1.6.0
+narwhals==2.26.0
+threadpoolctl==3.7.0
+pytest==8.3.5
+psutil==7.0.0
