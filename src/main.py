@@ -1,4 +1,4 @@
-"""Run CIC-IDS2017 development preparation, training, and evaluation."""
+"""Run CIC-IDS2017 or CSE-CIC-IDS2018 development preparation, training, and evaluation."""
 
 import argparse
 from datetime import datetime, timezone
@@ -9,6 +9,9 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# Supported datasets; each has its own cleaner, split preparation and trainer
+DATASETS = ("cicids2017", "cicids2018")
 
 
 def complete(path: Path) -> bool:
@@ -25,14 +28,16 @@ def run(module: str, *args: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--retrain", action="store_true", help="Train into new timestamped model and result directories.")
+    parser.add_argument("--dataset", choices=DATASETS, default="cicids2017", help="Dataset to prepare and train on.")
     args = parser.parse_args()
-    cleaned = ROOT / "datasets/cicids2017_cleaned"
-    splits = ROOT / "datasets/cicids2017_development"
-    output = ROOT / "results/cicids2017_development"
-    models = ROOT / "models/cicids2017_development"
+    name = args.dataset
+    cleaned = ROOT / f"datasets/{name}_cleaned"
+    splits = ROOT / f"datasets/{name}_development"
+    output = ROOT / f"results/{name}_development"
+    models = ROOT / f"models/{name}_development"
 
     if args.retrain:
-        name = "cicids2017_development_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        name = f"{name}_development_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         output = ROOT / "results" / name
         models = ROOT / "models" / name
 
@@ -45,14 +50,14 @@ def main() -> None:
         if output.exists() or models.exists():
             raise FileExistsError("Existing run is incomplete; use --retrain to save a new run without overwriting it.")
         if not complete(cleaned / "manifest.json"):
-            run("src.clean_cicids2017")
+            run(f"src.clean_{args.dataset}")
         else:
             print("Using completed cleaned dataset.", flush=True)
         if not complete(splits / "manifest.json"):
-            run("src.prepare_cicids2017_development")
+            run(f"src.prepare_{args.dataset}_development")
         else:
             print("Using completed development splits.", flush=True)
-        run("src.train_cicids2017_development", "--output", str(output), "--models", str(models))
+        run(f"src.train_{args.dataset}_development", "--output", str(output), "--models", str(models))
 
     print(f"\nModel: {model}\nResults: {output}")
     print("Development estimates only; independent external evaluation is pending.")
