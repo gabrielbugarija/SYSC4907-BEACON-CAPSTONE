@@ -52,16 +52,24 @@ The redistributor had already removed some data and columns:
 pip install -r requirements.txt      # pyarrow was added for parquet
 ```
 
-The **prepared data is in Git**, so after pulling you can train directly with no
-download. You only need the raw files to rerun cleaning. To do that, put the ten
-original `.parquet` files, unrenamed, in `datasets/CSE-CIC-IDS2018/`. That folder
-is git-ignored.
+**The 2018 data is not in Git** because it is too large (about 600 MB cleaned).
+Each teammate builds it locally:
+
+1. Download the ten CSE-CIC-IDS2018 `.parquet` files from the Kaggle
+   redistribution. Filenames look like
+   `Botnet-Friday-02-03-2018_TrafficForML_CICFlowMeter.parquet`.
+2. Put them, unrenamed, in `datasets/CSE-CIC-IDS2018/`.
+3. Run `python -B -m src.main --dataset cicids2018`. This cleans the data,
+   builds the split and trains the model in about 30 minutes.
+
+The cleaner checks that exactly these ten files are present. The split and the
+model are deterministic, so the rebuilt split should match the one reported here.
 
 | Path | Contents | In Git? |
 |---|---|---|
 | `datasets/CSE-CIC-IDS2018/` | Original downloads | No |
-| `datasets/cicids2018_cleaned/` | Cleaned parquet (zstd) + `manifest.json` | Yes (~600 MB) |
-| `datasets/cicids2018_development/` | Frozen train/validation assignments | Yes |
+| `datasets/cicids2018_cleaned/` | Cleaned parquet (zstd) + `manifest.json` | No (rebuilt) |
+| `datasets/cicids2018_development/` | Frozen train/validation assignments | README only (rebuilt) |
 | `results/cicids2018*/` | Metrics CSVs, protocol, READMEs | Yes (per-flow `*.csv.gz` excluded) |
 | `models/cicids2018*/` | Trained models (~915 MB each) | No |
 

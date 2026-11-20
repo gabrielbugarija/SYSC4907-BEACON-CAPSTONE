@@ -135,6 +135,10 @@ used here because gzip CSV would push the largest captures past GitHub's
 100 MiB file limit; the cleaner refuses to write any file over 95 MiB. As with
 2017, the command refuses to overwrite an existing output directory.
 
+Unlike 2017, **the cleaned 2018 data and its development split are not tracked
+by Git** because they are too large. Rebuild both locally with
+`python -B -m src.main --dataset cicids2018`.
+
 The cleaned data contains 6,659,532 labeled flows: 5,329,008 benign and
 1,330,524 attack flows across 14 attack types.
 
