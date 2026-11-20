@@ -15,3 +15,14 @@ src/__pycache__/
 /results/cicids2017_development/*.csv.gz
 /models/cicids2017_development_*/
 /results/cicids2017_development_*/
+
+# CSE-CIC-IDS2018 original parquet downloads stay local; cleaned data is versioned.
+/datasets/CSE-CIC-IDS2018/
+
+# CSE-CIC-IDS2018 experiment binaries and per-flow ledgers
+/models/cicids2018/
+/results/cicids2018/*.csv.gz
+/models/cicids2018_development/
+/results/cicids2018_development/*.csv.gz
+/models/cicids2018_development_*/
+/results/cicids2018_development_*/
