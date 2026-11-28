@@ -30,3 +30,7 @@ src/__pycache__/
 /results/cicids2018_development/*.csv.gz
 /models/cicids2018_development_*/
 /results/cicids2018_development_*/
+
+# Local experiment outputs and benchmark measurements
+/results/
+/Reports/cicids2018_audit/

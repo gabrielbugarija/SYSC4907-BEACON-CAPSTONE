@@ -1,8 +1,8 @@
 """Fit a class-weighted forest with a fixed CSE-CIC-IDS2018 capture-day evaluation protocol.
 
-python -B -m src.train_cicids2018
-Inputs must be produced by src.clean_cicids2018. Existing models are untouched.
-Mirrors src.train_cicids2017: train on the earliest captures, select the alert
+python -B -m src.training.train_cicids2018
+Inputs must be produced by src.preparation.clean_cicids2018. Existing models are untouched.
+Mirrors src.training.train_cicids2017: train on the earliest captures, select the alert
 threshold on the middle captures, and evaluate the last captures once.
 """
 
@@ -20,9 +20,9 @@ import numpy as np
 import pandas as pd
 import sklearn
 
-from src.clean_cicids2017 import ROOT, digest
-from src.clean_cicids2018 import FILES, METADATA
-from src.train_cicids2017 import (
+from src.preparation.clean_cicids2017 import ROOT, digest
+from src.preparation.clean_cicids2018 import FILES, METADATA
+from src.training.train_cicids2017 import (
     BATCH,
     FPR_LIMIT,
     build_model,

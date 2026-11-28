@@ -1,8 +1,4 @@
-"""Train on the frozen CSE-CIC-IDS2018 development assignments; no external test claim.
-
-Run: python -B -m src.train_cicids2018_development
-Mirrors src.train_cicids2017_development with the same model and threshold rule.
-"""
+"""Train on the frozen development assignments; no external test claim."""
 
 import argparse
 import gc
@@ -15,8 +11,8 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from src.clean_cicids2017 import ROOT, digest
-from src.train_cicids2017 import (
+from src.preparation.clean_cicids2017 import ROOT, digest
+from src.training.train_cicids2017 import (
     build_model,
     record_evaluation,
     score_batches,
@@ -25,14 +21,14 @@ from src.train_cicids2017 import (
 )
 
 # Paths for input datasets, frozen split metadata, and output artifacts
-DATA = ROOT / "datasets/cicids2018_cleaned"
-SPLITS = ROOT / "datasets/cicids2018_development"
-OUTPUT = ROOT / "results/cicids2018_development"
-MODELS = ROOT / "models/cicids2018_development"
+DATA = ROOT / "datasets/cicids2017_cleaned"
+SPLITS = ROOT / "datasets/cicids2017_development"
+OUTPUT = ROOT / "results/cicids2017_development"
+MODELS = ROOT / "models/cicids2017_development"
 
 
 def main() -> None:
-    """Train class-weighted Random Forest on frozen development partitions and record metrics."""
+    """Train Balanced Random Forest on frozen development partitions and record metrics."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT, help="Fresh results directory.")
     parser.add_argument("--models", type=Path, default=MODELS, help="Fresh model directory.")
@@ -42,10 +38,13 @@ def main() -> None:
     start = time.perf_counter()
 
     # 1. Validate manifest and assignment hashes
-    split = json.loads((SPLITS / "manifest.json").read_text(encoding="utf-8"))
-    cleaned = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
+    split = json.loads((SPLITS / "manifest.json").read_text())
+    cleaned = json.loads((DATA / "manifest.json").read_text())
 
-    if split["status"] != "complete" or digest(DATA / "manifest.json") != split["source_manifest_sha256"]:
+    if (
+        split["status"] != "complete"
+        or digest(DATA / "manifest.json") != split["source_manifest_sha256"]
+    ):
         raise ValueError("Invalid source manifest")
 
     if digest(SPLITS / "assignments.csv.gz") != split["assignments_sha256"]:
@@ -75,7 +74,10 @@ def main() -> None:
         p: np.empty((split["partition_counts"][p], len(features)), dtype=np.float32)
         for p in parts
     }
-    labels = {p: np.empty(split["partition_counts"][p], dtype=np.uint8) for p in parts}
+    labels = {
+        p: np.empty(split["partition_counts"][p], dtype=np.uint8)
+        for p in parts
+    }
     metadata = {p: [] for p in parts}
     offsets = {p: 0 for p in parts}
 
@@ -94,15 +96,22 @@ def main() -> None:
             features=features,
             threshold_fpr_target=0.01,
             evaluation=(
-                "Previously observed CSE-CIC-IDS2018 development data; "
+                "Previously observed CIC-IDS2017 development data; "
                 "selected-threshold results are selection estimates, not an independent test"
             ),
-            external_evaluation="not performed",
-            missing_validation_classes=split["missing_validation_classes"],
+            external_evaluation="pending",
+            missing_validation_classes=[
+                "dos_goldeneye",
+                "dos_hulk",
+                "dos_slowhttptest",
+                "dos_slowloris",
+                "heartbleed",
+                "infiltration",
+            ],
         ),
     )
 
-    # 3. Read cleaned files and populate memory partitions
+    # 3. Stream through cleaned files and populate memory partitions
     for entry in cleaned["files"]:
         print("Loading", entry["source_file"], flush=True)
         path = DATA / entry["output_file"]
@@ -114,38 +123,45 @@ def main() -> None:
             .set_index("source_row")
             .partition
         )
-        frame = pd.read_parquet(path, columns=features + ["source_row", "label", "attack_type"])
+        rows = 0
 
-        selection = frame.source_row.map(membership)
-        if selection.isna().any():
-            raise ValueError("Missing assignment")
-        if not frame.label.eq(frame.attack_type.ne("benign").astype(int)).all():
-            raise ValueError("Invalid label mapping")
-        if len(frame) != entry["output_rows"] or len(membership) != len(frame):
-            raise ValueError("Source row count mismatch")
+        for chunk in pd.read_csv(
+            path,
+            chunksize=100000,
+            usecols=features + ["source_row", "label", "attack_type"],
+        ):
+            selection = chunk.source_row.map(membership)
+            if selection.isna().any():
+                raise ValueError("Missing assignment")
+            if not chunk.label.eq(chunk.attack_type.ne("benign").astype(int)).all():
+                raise ValueError("Invalid label mapping")
 
-        for part in parts:
-            block = frame.loc[selection.eq(part)]
-            position = offsets[part]
-            stop = position + len(block)
-            values = block[features].to_numpy(dtype=np.float32)
+            rows += len(chunk)
 
-            if np.isinf(values).any() or (values < 0).any():
-                raise ValueError("Unclean numeric features")
+            for part in parts:
+                block = chunk.loc[selection.eq(part)]
+                position = offsets[part]
+                stop = position + len(block)
+                values = block[features].to_numpy(dtype=np.float32)
 
-            arrays[part][position:stop] = values
-            labels[part][position:stop] = block.label.to_numpy(dtype=np.uint8)
-            metadata[part].append(
-                pd.DataFrame(
-                    dict(
-                        source_file=entry["source_file"],
-                        source_row=block.source_row.to_numpy(),
-                        attack_type=block.attack_type.to_numpy(),
+                if np.isinf(values).any() or (values < 0).any():
+                    raise ValueError("Unclean numeric features")
+
+                arrays[part][position:stop] = values
+                labels[part][position:stop] = block.label.to_numpy(dtype=np.uint8)
+                metadata[part].append(
+                    pd.DataFrame(
+                        dict(
+                            source_file=entry["source_file"],
+                            source_row=block.source_row.to_numpy(),
+                            attack_type=block.attack_type.to_numpy(),
+                        )
                     )
                 )
-            )
-            offsets[part] = stop
-        del frame
+                offsets[part] = stop
+
+        if rows != entry["output_rows"] or len(membership) != rows:
+            raise ValueError("Source row count mismatch")
 
     del assignments
 
@@ -159,7 +175,7 @@ def main() -> None:
     model.set_params(classifier__n_jobs=4, classifier__verbose=2)
 
     print(f"Fitting 200 balanced trees on {len(labels['train']):,} rows", flush=True)
-    model.fit(pd.DataFrame(arrays["train"], columns=features, copy=False), labels["train"])
+    model.fit(pd.DataFrame(arrays["train"], columns=features), labels["train"])
 
     del arrays["train"]
     gc.collect()
@@ -192,7 +208,7 @@ def main() -> None:
             features=features,
             decision_rule="score >= threshold",
             split_manifest_sha256=digest(SPLITS / "manifest.json"),
-            evaluation_status="development only; external evaluation not performed",
+            evaluation_status="development only; external evaluation pending",
         ),
         models / "balanced_random_forest.joblib",
         compress=3,
@@ -211,13 +227,15 @@ def main() -> None:
             threshold=threshold,
             elapsed_seconds=time.perf_counter() - start,
             model_sha256=digest(models / "balanced_random_forest.joblib"),
-            external_evaluation="not performed",
+            external_evaluation="pending",
         ),
     )
 
     print(pd.DataFrame(summaries).to_string(index=False), flush=True)
     print(
-        pd.DataFrame(attack_metrics)[["policy", "attack_type", "rows", "tp", "recall"]].to_string(index=False),
+        pd.DataFrame(attack_metrics)[["policy", "attack_type", "rows", "tp", "recall"]].to_string(
+            index=False
+        ),
         flush=True,
     )
 

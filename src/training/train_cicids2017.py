@@ -1,7 +1,7 @@
 """Fit a class-weighted forest with a fixed capture-day evaluation protocol.
 
-python -B -m src.train_cicids2017
-Inputs must be produced by src.clean_cicids2017. Existing models are untouched.
+python -B -m src.training.train_cicids2017
+Inputs must be produced by src.preparation.clean_cicids2017. Existing models are untouched.
 """
 
 import argparse
@@ -25,7 +25,7 @@ from sklearn.metrics import average_precision_score, confusion_matrix, roc_curve
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
-from src.clean_cicids2017 import FILES, METADATA, ROOT, digest
+from src.preparation.clean_cicids2017 import FILES, METADATA, ROOT, digest
 
 # Days assigned to each protocol evaluation partition
 DAYS = {

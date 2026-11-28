@@ -1,7 +1,7 @@
 """Prepare a CSE-CIC-IDS2018 development split covering every capture; no model fitting.
 
-Run: python -B -m src.prepare_cicids2018_development
-Mirrors src.prepare_cicids2017_development. This export has no timestamps or
+Run: python -B -m src.preparation.prepare_cicids2018_development
+Mirrors src.preparation.prepare_cicids2017_development. This export has no timestamps or
 flow IDs, so contiguous blocks of source rows stand in for one-minute blocks
 and only feature-fingerprint overlap can be purged.
 """
@@ -13,8 +13,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.clean_cicids2017 import ROOT, digest
-from src.train_cicids2017 import fingerprints, write_json
+from src.preparation.clean_cicids2017 import ROOT, digest
+from src.training.train_cicids2017 import fingerprints, write_json
 
 # Paths to cleaned source data and development split targets
 DATA = ROOT / "datasets/cicids2018_cleaned"

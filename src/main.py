@@ -50,14 +50,14 @@ def main() -> None:
         if output.exists() or models.exists():
             raise FileExistsError("Existing run is incomplete; use --retrain to save a new run without overwriting it.")
         if not complete(cleaned / "manifest.json"):
-            run(f"src.clean_{args.dataset}")
+            run(f"src.preparation.clean_{args.dataset}")
         else:
             print("Using completed cleaned dataset.", flush=True)
         if not complete(splits / "manifest.json"):
-            run(f"src.prepare_{args.dataset}_development")
+            run(f"src.preparation.prepare_{args.dataset}_development")
         else:
             print("Using completed development splits.", flush=True)
-        run(f"src.train_{args.dataset}_development", "--output", str(output), "--models", str(models))
+        run(f"src.training.train_{args.dataset}_development", "--output", str(output), "--models", str(models))
 
     print(f"\nModel: {model}\nResults: {output}")
     print("Development estimates only; independent external evaluation is pending.")

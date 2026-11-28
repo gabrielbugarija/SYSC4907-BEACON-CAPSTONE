@@ -1,6 +1,6 @@
 """Clean the CSE-CIC-IDS2018 parquet export without altering it.
 
-Run: python -B -m src.clean_cicids2018
+Run: python -B -m src.preparation.clean_cicids2018
 This is structural cleanup, not a correction of the publisher's ground truth.
 
 The input is the pre-processed parquet redistribution (ten capture-day files,
@@ -24,7 +24,7 @@ import pandas as pd
 import pyarrow
 import pyarrow.parquet as pq
 
-from src.clean_cicids2017 import ROOT, column_name, digest
+from src.preparation.clean_cicids2017 import ROOT, column_name, digest
 
 # Expected original parquet files, in capture order, with their capture dates
 FILES = {

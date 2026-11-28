@@ -11,8 +11,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.clean_cicids2017 import ROOT, digest
-from src.train_cicids2017 import fingerprints, write_json
+from src.preparation.clean_cicids2017 import ROOT, digest
+from src.training.train_cicids2017 import fingerprints, write_json
 
 # Paths to cleaned source data and development split targets
 DATA = ROOT / "datasets/cicids2017_cleaned"

@@ -23,7 +23,7 @@ from sklearn.metrics import (
 )
 
 try:
-    from src.train import apply_schema, get_labels, prepare_features
+    from src.legacy.train import apply_schema, get_labels, prepare_features
 except ModuleNotFoundError:
     from train import apply_schema, get_labels, prepare_features
 
