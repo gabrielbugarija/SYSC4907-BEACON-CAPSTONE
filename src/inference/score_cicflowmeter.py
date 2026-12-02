@@ -14,7 +14,7 @@ Processing steps:
     4. Validates protocol numbers within the legal 8-bit unsigned range (0-255).
     5. Computes malicious class probabilities using the fitted model pipeline.
     6. Attaches flow metadata (Flow ID, IPs, Ports, Timestamp) and flags flows
-       exceeding the calibrated decision threshold.
+       meeting or exceeding the calibrated decision threshold.
 """
 
 import argparse
@@ -48,7 +48,7 @@ def score_flows(bundle_path: Path, csv_path: Path) -> pd.DataFrame:
 
     Raises:
         FileNotFoundError: If the model bundle or CSV file cannot be found.
-        ValueError: If the CSV contains no flows or is missing necessary metadata.
+        ValueError: If the CSV contains no flows or has missing or ambiguous features.
     """
     if not bundle_path.exists():
         raise FileNotFoundError(f"Model bundle not found: {bundle_path}")

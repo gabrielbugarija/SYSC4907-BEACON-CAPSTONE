@@ -14,3 +14,6 @@ From the repository root, reproduce the score with
 ```sh
 python -m src.inference.score_cicflowmeter results/selective_2018_trial02/candidate.joblib tests/fixtures/host/flow.csv
 ```
+
+Compare scores with an absolute tolerance of `1e-12` and compare flags exactly.
+This fixture checks that each host interface reproduces the original CLI decision.

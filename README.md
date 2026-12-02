@@ -1,3 +1,64 @@
+## Score flows from a host
+
+Run `python -m pip install .` in the checkout using Python 3.11 or newer.
+Supply a trusted joblib bundle separately and use the scikit-learn version
+that trained it (the selective trial02 fixture uses 1.9.1). A flow is an object
+whose keys are the model's feature names or their CICFlowMeter headers.
+The host supplies completed records and decides how to act on each result.
+
+```python
+import csv
+from beacon import Beacon
+
+detector = Beacon.load("models/candidate.joblib")
+with open("flows.csv", newline="") as stream:
+    for flow in csv.DictReader(stream):
+        result = detector.score(flow)
+        print(result.score, result.flagged)
+```
+
+Python hosts can reuse the detector until their process exits. Other hosts can
+launch one worker and exchange newline-delimited JSON. This Node.js example
+reads a single flow from a JSON file, scores it, then closes stdin to shut down
+the worker. Run it as `node host.mjs MODEL_PATH FLOW.json` with the installed
+Python on PATH.
+
+```js
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { readFile } from "node:fs/promises";
+import { createInterface } from "node:readline";
+
+const [model, file] = process.argv.slice(2);
+const flow = JSON.parse(await readFile(file, "utf8"));
+const worker = spawn("python", ["-m", "beacon", model], {
+  stdio: ["pipe", "pipe", "inherit"],
+});
+const closed = once(worker, "close");
+const replies = createInterface({ input: worker.stdout });
+worker.stdin.end(JSON.stringify(flow) + "\n");
+for await (const line of replies) console.log(JSON.parse(line));
+const [code] = await closed;
+process.exitCode = code ?? 1;
+```
+
+For a persistent session, use `worker.stdin.write(JSON.stringify(flow) + "\n")`
+for each request and call `worker.stdin.end()` after the last one. Each line
+gets a flushed response in order, either `{"score":0.49,"flagged":true}` or
+an object with an `error` string. Diagnostics go to stderr. A startup failure
+exits nonzero.
+
+BEACON flags a flow when `score >= threshold`. An embedded threshold takes
+precedence. Otherwise, an adjacent `decision_policy.json` must match the model's
+SHA-256 and decision rule. An augmentation candidate requires one of these
+threshold sources. Legacy bundles with neither use `0.5`.
+
+The CSV command remains available as
+`python -m src.inference.score_cicflowmeter MODEL_PATH flows.csv -o scored.csv`.
+To reproduce the installed-interface checks, run
+`python /path/to/checkout/tests/verify_host.py /path/to/selective_2018_trial02/candidate.joblib`
+from outside the checkout with Node.js on PATH.
+
 ## Run the current model workflow
 
 ### Train after pulling main
