@@ -18,40 +18,14 @@ Processing steps:
 """
 
 import argparse
-import json
 from pathlib import Path
-from typing import Any, Dict, List, Sequence
 
-import joblib
-import numpy as np
 import pandas as pd
 
-from src.preparation.clean_cicids2017 import digest
-from src.preparation.clean_cicids2018 import feature_name
-
-# Column names used by the Java CICFlowMeter V4 exporter that differ from
-# the standardized training parquet feature names.
-V4_ALIASES: Dict[str, str] = {
-    "total_fwd_packet": "total_fwd_packets",
-    "total_bwd_packets": "total_backward_packets",
-    "total_length_of_fwd_packet": "total_length_of_fwd_packets",
-    "total_length_of_bwd_packet": "total_length_of_bwd_packets",
-    "cwr_flag_count": "cwe_flag_count",
-    "fwd_segment_size_avg": "avg_fwd_segment_size",
-    "bwd_segment_size_avg": "avg_bwd_segment_size",
-    "fwd_bytes_bulk_avg": "fwd_avg_bytes_bulk",
-    "fwd_packet_bulk_avg": "fwd_avg_packets_bulk",
-    "fwd_bulk_rate_avg": "fwd_avg_bulk_rate",
-    "bwd_bytes_bulk_avg": "bwd_avg_bytes_bulk",
-    "bwd_packet_bulk_avg": "bwd_avg_packets_bulk",
-    "bwd_bulk_rate_avg": "bwd_avg_bulk_rate",
-    "fwd_init_win_bytes": "init_win_bytes_forward",
-    "bwd_init_win_bytes": "init_win_bytes_backward",
-    "fwd_act_data_pkts": "act_data_pkt_fwd",
-}
+from beacon import Beacon
 
 # Standard flow metadata identifiers preserved in the scored output
-METADATA_COLUMNS: List[str] = [
+METADATA_COLUMNS: list[str] = [
     "Flow ID",
     "Src IP",
     "Src Port",
@@ -59,43 +33,6 @@ METADATA_COLUMNS: List[str] = [
     "Dst Port",
     "Timestamp",
 ]
-
-
-def model_inputs(frame: pd.DataFrame, features: Sequence[str]) -> pd.DataFrame:
-    """Extract, align, and sanitize model input features from a raw flow DataFrame.
-
-    Applies name normalization via `feature_name` and `V4_ALIASES`, validates that
-    all required features exist without ambiguity, casts values to numeric, and
-    enforces finite, non-negative bounds.
-
-    Args:
-        frame: Raw pandas DataFrame loaded from a CICFlowMeter CSV export.
-        features: Sequence of feature column names required by the model.
-
-    Returns:
-        Cleaned pandas DataFrame containing only the expected features in float32.
-
-    Raises:
-        ValueError: If required features are missing or ambiguous column duplicates exist.
-    """
-    normalized = [feature_name(name.strip()) for name in frame.columns]
-    named = frame.set_axis([V4_ALIASES.get(name, name) for name in normalized], axis=1)
-
-    repeated = named.columns[named.columns.duplicated()].intersection(features)
-    missing = set(features).difference(named.columns)
-    if missing or len(repeated) > 0:
-        raise ValueError(
-            f"Missing features: {sorted(missing)}; ambiguous duplicated features: {list(repeated)}"
-        )
-
-    values = named.loc[:, list(features)].apply(pd.to_numeric, errors="raise").astype("float64")
-    values = values.where(np.isfinite(values) & (values >= 0))
-
-    if "protocol" in values.columns:
-        protocol = values["protocol"]
-        values["protocol"] = protocol.where((protocol <= 255) & (protocol % 1 == 0))
-
-    return values.astype("float32")
 
 
 def score_flows(bundle_path: Path, csv_path: Path) -> pd.DataFrame:
@@ -122,35 +59,9 @@ def score_flows(bundle_path: Path, csv_path: Path) -> pd.DataFrame:
     if frame.empty:
         raise ValueError(f"Input CSV is empty: {csv_path}")
 
-    bundle: Dict[str, Any] = joblib.load(bundle_path)
-    features: List[str] = bundle["features"]
-    model = bundle["model"]
-    if "threshold" in bundle:
-        threshold = float(bundle["threshold"])
-    elif bundle_path.with_name("decision_policy.json").is_file():
-        policy = json.loads(bundle_path.with_name("decision_policy.json").read_text())
-        if policy["model_sha256"] != digest(bundle_path) or policy["decision_rule"] != "score >= threshold":
-            raise ValueError("Decision policy does not match this model or its alert rule")
-        threshold = float(policy["threshold"])
-    elif "split_sources" in bundle:
-        raise ValueError("An augmentation candidate requires its saved decision_policy.json")
-    else:
-        threshold = 0.5
-
-    inputs = model_inputs(frame, features)
-    class_idx = list(model.classes_).index(1)
-    scores: np.ndarray = model.predict_proba(inputs)[:, class_idx]
-
-    # Preserve available flow metadata columns
-    header_clean = frame.columns.str.strip()
-    available_metadata = header_clean.isin(METADATA_COLUMNS)
-    result = frame.loc[:, available_metadata].copy()
-
-    result["attack_score"] = scores
-    result["threshold"] = threshold
-    result["flagged"] = scores >= threshold
-
-    return result
+    predictions = Beacon.load(bundle_path).score_batch(frame)
+    metadata = frame.loc[:, frame.columns.str.strip().isin(METADATA_COLUMNS)]
+    return pd.concat([metadata, predictions], axis=1)
 
 
 def main() -> None:

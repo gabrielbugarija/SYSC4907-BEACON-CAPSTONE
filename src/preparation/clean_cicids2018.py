@@ -24,7 +24,8 @@ import pandas as pd
 import pyarrow
 import pyarrow.parquet as pq
 
-from src.preparation.clean_cicids2017 import ROOT, column_name, digest
+from beacon.features import feature_name
+from src.preparation.clean_cicids2017 import ROOT, digest
 
 # Expected original parquet files, in capture order, with their capture dates
 FILES = {
@@ -60,19 +61,6 @@ LABELS = {
     "Infilteration": "infiltration",
 }
 
-# Source columns whose CIC-IDS2017 cleaned name differs from plain snake_case
-RENAMES = {
-    "Fwd Packets Length Total": "total_length_of_fwd_packets",
-    "Bwd Packets Length Total": "total_length_of_bwd_packets",
-    "Packet Length Min": "min_packet_length",
-    "Packet Length Max": "max_packet_length",
-    "Avg Packet Size": "average_packet_size",
-    "Init Fwd Win Bytes": "init_win_bytes_forward",
-    "Init Bwd Win Bytes": "init_win_bytes_backward",
-    "Fwd Act Data Packets": "act_data_pkt_fwd",
-    "Fwd Seg Size Min": "min_seg_size_forward",
-}
-
 # Window bytes columns where -1 acts as an unavailable sentinel
 WINDOW_COLUMNS = {"Init Fwd Win Bytes", "Init Bwd Win Bytes"}
 
@@ -88,11 +76,6 @@ METADATA = [
 
 # GitHub rejects files over 100 MiB; keep a margin so outputs stay pushable
 MAX_OUTPUT_BYTES = 95 * 1024 * 1024
-
-
-def feature_name(name: str) -> str:
-    """Return the CIC-IDS2017-compatible cleaned name for a source column."""
-    return RENAMES.get(name, column_name(name))
 
 
 def clean_frame(frame: pd.DataFrame, filename: str, counts: Dict[str, Any]) -> pd.DataFrame:

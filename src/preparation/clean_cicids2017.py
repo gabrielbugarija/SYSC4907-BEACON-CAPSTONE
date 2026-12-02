@@ -9,12 +9,13 @@ from collections import Counter
 import hashlib
 import json
 from pathlib import Path
-import re
 import time
 from typing import Any, Dict, Optional, Union
 
 import numpy as np
 import pandas as pd
+
+from beacon.features import column_name
 
 # Root project path and expected original raw files
 ROOT = Path(__file__).resolve().parents[2]
@@ -85,21 +86,6 @@ def digest(path: Path) -> str:
         for block in iter(lambda: handle.read(1024 * 1024), b""):
             h.update(block)
     return h.hexdigest()
-
-
-def column_name(name: str) -> str:
-    """Normalize raw CSV column header to snake_case.
-
-    Converts rate indicators ('/s' -> '_per_s'), lowercases, replaces
-    non-alphanumeric characters with underscores, and strips boundary underscores.
-
-    Args:
-        name (str): Original column header string.
-
-    Returns:
-        str: Normalized snake_case column identifier.
-    """
-    return re.sub(r"[^a-z0-9]+", "_", name.lower().replace("/s", "_per_s")).strip("_")
 
 
 def clean_chunk(

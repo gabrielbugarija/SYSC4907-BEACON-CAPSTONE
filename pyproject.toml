@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "beacon-flow-scorer"
+version = "0.1.0"
+description = "Score CICFlowMeter records with a trusted BEACON model bundle"
+requires-python = ">=3.11"
+dependencies = ["joblib", "numpy", "pandas", "scikit-learn"]
+
+[tool.setuptools]
+packages = ["beacon", "src.inference"]
