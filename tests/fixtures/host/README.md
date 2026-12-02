@@ -1,0 +1,16 @@
+# Pre-refactor CSV reference
+
+The input is data row 60 (zero-based, original column order and headers) of
+`datasets/CSE-CIC-IDS2018/Botnet-Friday-02-03-2018_TrafficForML_CICFlowMeter.parquet`.
+The expected output was produced at commit `acd3eea` with the external selective
+augmentation candidate and its adjacent `decision_policy.json`. The bundle SHA-256
+is `af85d55ad36bc72d1adf796ff447f42aa826ff61cce2f5f0e6db616e2dde97fd`.
+The policy SHA-256 is `a8755809e5d1016f096fa0eb602b8cae41e65ab75c56e0c8d2b9fcaa795fcc32`.
+The old CLI used threshold `0.460740417928305` and flagged this flow.
+The score falls below the legacy cutoff of `0.5`.
+
+From the repository root, reproduce the score with
+
+```sh
+python -m src.inference.score_cicflowmeter results/selective_2018_trial02/candidate.joblib tests/fixtures/host/flow.csv
+```
