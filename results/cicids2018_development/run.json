@@ -1,0 +1,9 @@
+{
+  "status": "complete",
+  "train_rows": 5288120,
+  "validation_rows": 1184228,
+  "threshold": 0.4650297619047619,
+  "elapsed_seconds": 1540.1005391999788,
+  "model_sha256": "d0b6a1b06c5fff2955d537ab518f75395174fd49c2817ff78bafa78b78d19c10",
+  "external_evaluation": "not performed"
+}

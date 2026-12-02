@@ -15,3 +15,22 @@ src/__pycache__/
 /results/cicids2017_development/*.csv.gz
 /models/cicids2017_development_*/
 /results/cicids2017_development_*/
+
+# CSE-CIC-IDS2018 data is too large to version: originals, cleaned output and the
+# development split (hash-linked to the cleaned output) are rebuilt locally.
+/datasets/CSE-CIC-IDS2018/
+/datasets/cicids2018_cleaned/
+/datasets/cicids2018_development/*
+!/datasets/cicids2018_development/README.md
+
+# CSE-CIC-IDS2018 experiment binaries and per-flow ledgers
+/models/cicids2018/
+/results/cicids2018/*.csv.gz
+/models/cicids2018_development/
+/results/cicids2018_development/*.csv.gz
+/models/cicids2018_development_*/
+/results/cicids2018_development_*/
+
+# Local experiment outputs and benchmark measurements
+/results/
+/Reports/cicids2018_audit/

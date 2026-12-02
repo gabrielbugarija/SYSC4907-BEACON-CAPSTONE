@@ -43,7 +43,7 @@ def split_dataset(df: pd.DataFrame) -> None:
     test_dataset["label"] = y_test
 
     # Resolve target output directories
-    base_dir = Path(__file__).resolve().parent.parent
+    base_dir = Path(__file__).resolve().parents[2]
     training_dir = base_dir / "data/processed/training"
     test_dir = base_dir / "data/processed/test"
 

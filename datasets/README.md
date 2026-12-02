@@ -107,3 +107,80 @@ assignments are tracked so collaborators can train directly after pulling main.
 Monday-Wednesday, selects an alert threshold on Thursday, and evaluates Friday.
 See [the experiment protocol and outputs](../results/cicids2017/README.md) for
 the exact-match exclusion policy and limitations of this capture-day split.
+
+# CSE-CIC-IDS2018 local data
+
+## Original downloads
+
+Place the ten original parquet files, unrenamed, in `datasets/CSE-CIC-IDS2018/`.
+That directory is ignored by Git. These are the pre-processed parquet
+redistribution of CSE-CIC-IDS2018 (for example
+`Botnet-Friday-02-03-2018_TrafficForML_CICFlowMeter.parquet`), not the
+original CSV release. Upstream, the redistributor already removed flow IDs,
+IP addresses, ports, timestamps, infinite/missing values and exact duplicate
+rows. Class counts therefore do not match the publisher's paper.
+
+- Publisher: https://www.unb.ca/cic/datasets/ids-2018.html
+
+## Reproduce cleanup
+
+```powershell
+python -B -m src.clean_cicids2018
+```
+
+Output is `datasets/cicids2018_cleaned/`: ten zstd-compressed `.parquet` files
+(`pd.read_parquet` reads them; `pyarrow` is in `requirements.txt`) and a
+`manifest.json` with the same structure as the CIC-IDS2017 manifest. Parquet is
+used here because gzip CSV would push the largest captures past GitHub's
+100 MiB file limit; the cleaner refuses to write any file over 95 MiB. As with
+2017, the command refuses to overwrite an existing output directory.
+
+Unlike 2017, **the cleaned 2018 data and its development split are not tracked
+by Git** because they are too large. Rebuild both locally with
+`python -B -m src.main --dataset cicids2018`.
+
+The cleaned data contains 6,659,532 labeled flows: 5,329,008 benign and
+1,330,524 attack flows across 14 attack types.
+
+## Cleaning policy
+
+The CIC-IDS2017 policy applies wherever this export still has something to clean:
+
+1. Reject unknown labels and schema changes between files. Column names are
+   identical across all ten files; only numeric storage types differ.
+2. Convert infinite and negative measurements to missing. `-1` in the two
+   initial-window fields is counted separately as an unavailable-value sentinel.
+   A few dozen negative timing values occur in the 14-02 and 22-02 captures.
+3. Rename columns to the **CIC-IDS2017 cleaned names** (`Tot Fwd Pkts`-style
+   names become `total_fwd_packets`, `Init Fwd Win Bytes` becomes
+   `init_win_bytes_forward`, and so on). The full mapping is in the manifest's
+   `column_mapping`.
+4. Preserve the original label in `original_label`; add a canonical
+   `attack_type` (spelled the same as 2017 where the attack matches, e.g.
+   `dos_hulk`, `bot`) and binary `label`.
+5. Add `source_file`, one-based `source_row` and `capture_day` (ISO date,
+   because several captures share a weekday).
+
+Rows with identical features but different labels are counted per file
+(`conflicting_label_rows`), not removed. There are 33,908 such rows, almost all
+in the two infiltration captures. Treat infiltration results with caution.
+
+## Compatibility with CIC-IDS2017
+
+All 77 candidate features have the same names as the CIC-IDS2017 features. The
+only 2017 feature absent here is `destination_port`, which the redistributor
+removed (see `cicids2017_compatibility` in the manifest). The datasets were
+extracted with different CICFlowMeter versions, so equal names do not prove
+identical definitions. Check distributions before training on one and testing
+on the other.
+
+## Development split and experiments
+
+```powershell
+python -B -m src.main --dataset cicids2018           # development split + model
+python -B -m src.train_cicids2018                    # capture-day experiment
+```
+
+See [the development split](cicids2018_development/README.md),
+[development results](../results/cicids2018_development/README.md) and
+[capture-day results](../results/cicids2018/README.md).

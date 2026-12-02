@@ -1,6 +1,6 @@
 """Clean the original CIC-IDS2017 TrafficLabelling export without altering it.
 
-Run: python -B -m src.clean_cicids2017
+Run: python -B -m src.preparation.clean_cicids2017
 This is structural cleanup, not a correction of the publisher's ground truth.
 """
 
@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 # Root project path and expected original raw files
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 FILES = (
     "Monday-WorkingHours.pcap_ISCX.csv",
