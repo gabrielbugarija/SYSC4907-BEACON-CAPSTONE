@@ -29,6 +29,12 @@ def _threshold(bundle: dict, path: Path) -> float:
 
 
 @dataclass(frozen=True)
+class ScoreResult:
+    score: float
+    flagged: bool
+
+
+@dataclass(frozen=True)
 class Beacon:
     model: Any
     features: tuple[str, ...]
@@ -50,3 +56,10 @@ class Beacon:
             {"attack_score": scores, "threshold": self.threshold, "flagged": scores >= self.threshold},
             index=frame.index,
         )
+
+    def score(self, flow: dict) -> ScoreResult:
+        """Score a single flow using the loaded model and decision policy."""
+        if not isinstance(flow, dict):
+            raise ValueError("Expected a flow object")
+        row = self.score_batch(pd.DataFrame([flow])).iloc[0]
+        return ScoreResult(float(row["attack_score"]), bool(row["flagged"]))
