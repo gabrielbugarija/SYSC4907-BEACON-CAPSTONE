@@ -1,9 +1,11 @@
 """Run with the installed Python and an absolute path to the selective trial02 bundle."""
 
+import argparse
 import csv
 import io
 import json
 import math
+from importlib.metadata import distribution
 from pathlib import Path
 import subprocess
 import sys
@@ -16,10 +18,12 @@ from beacon import Beacon
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "host"
 
 
-def main(model_path: Path) -> None:
+def verify_host(model_path: Path) -> None:
+    """Check all three installed interfaces against the frozen CSV prediction."""
     model_path = model_path.resolve()
-    if Path(beacon.__file__).resolve().is_relative_to(FIXTURES.parents[2]):
-        raise RuntimeError("Run this check with BEACON installed outside the checkout")
+    installed = distribution("beacon-flow-scorer").locate_file("beacon/__init__.py")
+    if Path(beacon.__file__).resolve() != installed.resolve():
+        raise RuntimeError("Run with the installed BEACON package and Python -I")
     with (FIXTURES / "flow.csv").open(newline="") as stream:
         flow = next(csv.DictReader(stream))
     with (FIXTURES / "scored.csv").open(newline="") as stream:
@@ -29,26 +33,30 @@ def main(model_path: Path) -> None:
 
     detector = Beacon.load(model_path)
     result = detector.score(flow)
-    assert type(result.score) is float and math.isclose(result.score, score, rel_tol=0, abs_tol=1e-12)
+    assert type(result.score) is float
+    assert math.isclose(result.score, score, rel_tol=0, abs_tol=1e-12)
     assert result.flagged is flagged
     assert detector.threshold == float(reference["threshold"])
     del detector
 
     with tempfile.TemporaryDirectory() as directory:
         startup = subprocess.run(
-            [sys.executable, "-m", "beacon", "missing.joblib"], cwd=directory,
+            [sys.executable, "-I", "-m", "beacon", "missing.joblib"], cwd=directory,
             capture_output=True, text=True,
         )
         assert startup.returncode != 0 and startup.stdout == ""
         assert "Model bundle not found" in startup.stderr
 
-        command = [sys.executable, "-m", "src.inference.score_cicflowmeter", str(model_path)]
-        run = subprocess.run(command + [str(FIXTURES / "flow.csv")], cwd=directory,
-                             capture_output=True, text=True, check=True)
+        command = [sys.executable, "-I", "-m", "src.inference.score_cicflowmeter", str(model_path)]
+        run = subprocess.run(
+            command + [str(FIXTURES / "flow.csv")],
+            cwd=directory, capture_output=True, text=True, check=True,
+        )
         rows = list(csv.DictReader(io.StringIO(run.stdout)))
         assert len(rows) == 1 and list(rows[0]) == list(reference)
         assert math.isclose(float(rows[0]["attack_score"]), score, rel_tol=0, abs_tol=1e-12)
-        assert rows[0]["flagged"] == reference["flagged"] and rows[0]["threshold"] == reference["threshold"]
+        assert rows[0]["flagged"] == reference["flagged"]
+        assert rows[0]["threshold"] == reference["threshold"]
 
         inputs = Path(directory) / "ordered.csv"
         output = Path(directory) / "output.csv"
@@ -72,4 +80,6 @@ def main(model_path: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("model", type=Path, help="Path to the selective trial02 bundle")
+    verify_host(parser.parse_args().model)

@@ -1,27 +1,35 @@
 ## Score flows from a host
 
-Run `python -m pip install .` in the checkout using Python 3.11 or newer.
-Supply a trusted joblib bundle separately and use the scikit-learn version
-that trained it (the selective trial02 fixture uses 1.9.1). A flow is an object
-whose keys are the model's feature names or their CICFlowMeter headers.
-The host supplies completed records and decides how to act on each result.
+Install BEACON from the checkout with `python -m pip install .` using Python
+3.11 or newer. Supply a trusted joblib bundle and use the scikit-learn version
+that trained it (1.9.1 for the selective trial02 bundle).
+
+### Python
+
+Load the model once and reuse it for each completed flow. Pass a dictionary
+keyed by model feature names or CICFlowMeter headers.
 
 ```python
 import csv
 from beacon import Beacon
 
-detector = Beacon.load("models/candidate.joblib")
+detector = Beacon.load("results/selective_2018_trial02/candidate.joblib")
 with open("flows.csv", newline="") as stream:
     for flow in csv.DictReader(stream):
         result = detector.score(flow)
         print(result.score, result.flagged)
 ```
 
-Python hosts can reuse the detector until their process exits. Other hosts can
-launch one worker and exchange newline-delimited JSON. This Node.js example
-reads a single flow from a JSON file, scores it, then closes stdin to shut down
-the worker. Run it as `node host.mjs MODEL_PATH FLOW.json` with the installed
-Python on PATH.
+BEACON flags a flow when `score >= threshold`. An embedded threshold takes
+precedence. Otherwise, an adjacent `decision_policy.json` must match the model's
+SHA-256 and decision rule. An augmentation candidate requires one of these
+threshold sources. Legacy bundles with neither use `0.5`.
+
+### Node.js
+
+Start one Python worker and send one JSON object per line. Save this example
+as `host.mjs` and run `node host.mjs MODEL_PATH FLOW.json` with the installed
+Python on PATH. The example sends one flow and closes stdin to end the worker.
 
 ```js
 import { spawn } from "node:child_process";
@@ -48,33 +56,36 @@ gets a flushed response in order, either `{"score":0.49,"flagged":true}` or
 an object with an `error` string. Diagnostics go to stderr. A startup failure
 exits nonzero.
 
-BEACON flags a flow when `score >= threshold`. An embedded threshold takes
-precedence. Otherwise, an adjacent `decision_policy.json` must match the model's
-SHA-256 and decision rule. An augmentation candidate requires one of these
-threshold sources. Legacy bundles with neither use `0.5`.
+### Score a CSV
 
-The CSV command remains available as
-`python -m src.inference.score_cicflowmeter MODEL_PATH flows.csv -o scored.csv`.
-To reproduce the installed-interface checks, run
-`python /path/to/checkout/tests/verify_host.py /path/to/selective_2018_trial02/candidate.joblib`
-from outside the checkout with Node.js on PATH.
+```powershell
+python -m src.inference.score_cicflowmeter MODEL_PATH flows.csv -o scored.csv
+```
 
-### Replay a recorded capture from a Python host
+Omit `-o` to print the scored rows to stdout.
 
-After installing BEACON, run this from a separate project using the same Python
-environment. The command uses the trial02 bundle and its adjacent decision policy.
+### Verify the installed package
+
+Run these commands from outside the checkout using the Python environment where
+you installed BEACON. Keep the trial02 decision policy beside the bundle.
+The first check also requires Node.js on PATH.
 
 ```powershell
 $repo = 'C:\path\to\SYSC4907-BEACON-CAPSTONE'
-python -I "$repo/tests/verify_capture.py" "$repo/results/selective_2018_trial02/candidate.joblib" "$repo/tests/fixtures/host/recorded_flows.csv"
+$model = "$repo/results/selective_2018_trial02/candidate.joblib"
+python -I "$repo/tests/verify_host.py" $model
+python -I "$repo/tests/verify_capture.py" $model "$repo/tests/fixtures/host/recorded_flows.csv"
 ```
 
-The host loads the bundle once and scores 61 recorded flows individually. The
-check compares each flow ID, score (absolute tolerance `1e-12`), and flag with
-the installed CSV command. It requires both flagged and unflagged flows.
-The output reports bundle load time, median and 95th-percentile scoring latency,
-and sequential flows per second. These timings cover model loading and calls to
-`score` separately and exclude CSV I/O.
+`verify_host.py` compares Python, CSV, and Node.js results with a prediction
+saved from the original CSV command. `verify_capture.py` scores 61 recorded
+flows individually and compares them, in order, with a single CSV batch. Both
+checks require scores within `1e-12` absolute tolerance and exact flag matches.
+See the [fixture notes](tests/fixtures/host/README.md) for the source records.
+
+The replay reports model load time, median and 95th-percentile time per call
+to `score`, and flows scored per second by one worker. CSV I/O is excluded.
+To measure incoming traffic, count completed flows on the host over a known interval.
 
 ## Run the current model workflow
 

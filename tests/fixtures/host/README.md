@@ -1,8 +1,10 @@
-# Pre-refactor CSV reference
+# Host scoring fixtures
 
-The input is data row 60 (zero-based, original column order and headers) of
+## Single-flow reference
+
+`flow.csv` contains data row 60 (zero-based, original column order and headers) of
 `datasets/CSE-CIC-IDS2018/Botnet-Friday-02-03-2018_TrafficForML_CICFlowMeter.parquet`.
-The expected output was produced at commit `acd3eea` with the external selective
+`scored.csv` contains the expected output produced at commit `acd3eea` with the external selective
 augmentation candidate and its adjacent `decision_policy.json`. The bundle SHA-256
 is `af85d55ad36bc72d1adf796ff447f42aa826ff61cce2f5f0e6db616e2dde97fd`.
 The policy SHA-256 is `a8755809e5d1016f096fa0eb602b8cae41e65ab75c56e0c8d2b9fcaa795fcc32`.
@@ -25,4 +27,4 @@ parquet capture, in source order. Each row has its original headers and values
 plus a host-assigned `Flow ID` of `botnet-friday-row-<zero-based source row>`.
 The IDs let the replay check associate CSV decisions with individual inputs.
 The final record is the flow used by the single-row reference above. The
-sequence tests integration and timing. Its labels are not an accuracy benchmark.
+sequence exercises both flag decisions and measures sequential scoring time.
