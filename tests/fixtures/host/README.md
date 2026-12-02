@@ -17,3 +17,12 @@ python -m src.inference.score_cicflowmeter results/selective_2018_trial02/candid
 
 Compare scores with an absolute tolerance of `1e-12` and compare flags exactly.
 This fixture checks that each host interface reproduces the original CLI decision.
+
+## Recorded sequence
+
+`recorded_flows.csv` contains data rows 0 through 60 inclusive from the same
+parquet capture, in source order. Each row has its original headers and values
+plus a host-assigned `Flow ID` of `botnet-friday-row-<zero-based source row>`.
+The IDs let the replay check associate CSV decisions with individual inputs.
+The final record is the flow used by the single-row reference above. The
+sequence tests integration and timing. Its labels are not an accuracy benchmark.
