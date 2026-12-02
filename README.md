@@ -59,6 +59,23 @@ To reproduce the installed-interface checks, run
 `python /path/to/checkout/tests/verify_host.py /path/to/selective_2018_trial02/candidate.joblib`
 from outside the checkout with Node.js on PATH.
 
+### Replay a recorded capture from a Python host
+
+After installing BEACON, run this from a separate project using the same Python
+environment. The command uses the trial02 bundle and its adjacent decision policy.
+
+```powershell
+$repo = 'C:\path\to\SYSC4907-BEACON-CAPSTONE'
+python -I "$repo/tests/verify_capture.py" "$repo/results/selective_2018_trial02/candidate.joblib" "$repo/tests/fixtures/host/recorded_flows.csv"
+```
+
+The host loads the bundle once and scores 61 recorded flows individually. The
+check compares each flow ID, score (absolute tolerance `1e-12`), and flag with
+the installed CSV command. It requires both flagged and unflagged flows.
+The output reports bundle load time, median and 95th-percentile scoring latency,
+and sequential flows per second. These timings cover model loading and calls to
+`score` separately and exclude CSV I/O.
+
 ## Run the current model workflow
 
 ### Train after pulling main
