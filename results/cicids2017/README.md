@@ -10,7 +10,7 @@ It weights classes during fitting; it is not an undersampling-based
 After creating the cleaned data:
 
 ```powershell
-python -B -m src.train_cicids2017
+python -B -m src.training.train_cicids2017 --output results/cicids2017_repeat --model-output models/cicids2017_repeat
 ```
 
 The runner refuses to overwrite an existing experiment. To repeat it, supply

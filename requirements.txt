@@ -1,6 +1,1 @@
-pandas
-numpy
-scikit-learn
-joblib
-pathlib
-pyarrow
+-e .[dev]

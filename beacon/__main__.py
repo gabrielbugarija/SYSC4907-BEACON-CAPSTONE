@@ -9,11 +9,13 @@ import sys
 from . import Beacon
 
 
-def reject_constant(value: str):
+def reject_constant(value: str) -> None:
+    """Reject non-standard JSON numeric constants such as NaN and Infinity."""
     raise ValueError(f"Invalid JSON number: {value}")
 
 
 def main() -> None:
+    """Run a persistent stdin/stdout JSON-lines flow scoring worker."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model_path")
     args = parser.parse_args()

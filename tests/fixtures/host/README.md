@@ -14,7 +14,7 @@ The score falls below the legacy cutoff of `0.5`.
 From the repository root, reproduce the score with
 
 ```sh
-python -m src.inference.score_cicflowmeter results/selective_2018_trial02/candidate.joblib tests/fixtures/host/flow.csv
+python -m beacon.csv results/selective_2018_trial02/candidate.joblib tests/fixtures/host/flow.csv
 ```
 
 Compare scores with an absolute tolerance of `1e-12` and compare flags exactly.

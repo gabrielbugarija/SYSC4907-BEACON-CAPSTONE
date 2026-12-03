@@ -1,10 +1,12 @@
-# CIC-IDS2017 local data
+# CIC flow datasets
 
-## Included training data
+## CIC-IDS2017
+
+### Included training data
 
 A normal clone or pull includes the eight compressed captures and their manifest
 in `cicids2017_cleaned/`, plus `cicids2017_development/assignments.csv.gz` and
-the split metadata. These are all the datasets needed for development training;
+the split metadata. These are all the inputs needed for CIC-IDS2017 development training;
 pandas reads the compressed files directly. No Git LFS setup is required.
 
 After installing `requirements.txt`, run `python -B -m src.main --retrain` from
@@ -13,7 +15,7 @@ and results directory. The source paths recorded in the manifests describe the
 original preparation machine; training resolves inputs relative to this repository.
 Keep the cleaned manifest byte-for-byte intact because the split verifies its hash.
 
-## Original downloads
+### Original downloads
 
 The downloaded `MachineLearningCVE/` and `TrafficLabelling/` directories contain
 two exports of the same eight capture files. Do not concatenate the two exports
@@ -27,12 +29,12 @@ does not implement the corrected research release or repair attack ground truth.
 - Research on labeling/extraction corrections:
   https://intrusion-detection.distrinet-research.be/CNS2022/index.html
 
-## Reproduce cleanup
+### Reproduce cleanup
 
 From the repository root:
 
 ```powershell
-python -B -m src.clean_cicids2017
+python -B -m src.preparation.clean_cicids2017
 ```
 
 Output is `datasets/cicids2017_cleaned/`: eight UTF-8 `.csv.gz` files and a
@@ -46,7 +48,7 @@ Raw exports use 79 and 85 columns respectively. The initial audit found
 TrafficLabelling web-attacks CSV additionally contains 288,602 entirely empty
 comma-separated records. These are discarded, not assigned benign labels.
 
-## Cleaning policy
+### Cleaning policy
 
 1. Read TrafficLabelling as Windows-1252 to preserve its web-attack label dash.
 2. Remove entirely empty records. Reject nonempty records with missing or
@@ -69,7 +71,7 @@ Duplicate checks and grouping are still needed before train/validation/test
 partitioning. Some original labels are scarce: 36 infiltration, 21 web SQL
 injection and 11 Heartbleed flows. Cleanup does not enlarge those classes.
 
-## Model input contract
+### Model input contract
 
 Use `candidate_feature_columns` from the manifest as an explicit allowlist.
 Never pass the entire cleaned table to the current generic training script:
@@ -101,16 +103,16 @@ feature definitions with the CSE-CIC-IDS2018 integration before fitting.
 Raw downloads are ignored by Git. The prepared captures and frozen development
 assignments are tracked so collaborators can train directly after pulling main.
 
-## Class-weighted forest experiment
+### Class-weighted forest experiment
 
-`python -B -m src.train_cicids2017` fits the separate CIC-IDS2017 model using
+`python -B -m src.training.train_cicids2017` fits the separate CIC-IDS2017 model using
 Monday-Wednesday, selects an alert threshold on Thursday, and evaluates Friday.
 See [the experiment protocol and outputs](../results/cicids2017/README.md) for
 the exact-match exclusion policy and limitations of this capture-day split.
 
-# CSE-CIC-IDS2018 local data
+## CSE-CIC-IDS2018
 
-## Original downloads
+### Original downloads
 
 Place the ten original parquet files, unrenamed, in `datasets/CSE-CIC-IDS2018/`.
 That directory is ignored by Git. These are the pre-processed parquet
@@ -122,10 +124,10 @@ rows. Class counts therefore do not match the publisher's paper.
 
 - Publisher: https://www.unb.ca/cic/datasets/ids-2018.html
 
-## Reproduce cleanup
+### Reproduce cleanup
 
 ```powershell
-python -B -m src.clean_cicids2018
+python -B -m src.preparation.clean_cicids2018
 ```
 
 Output is `datasets/cicids2018_cleaned/`: ten zstd-compressed `.parquet` files
@@ -137,12 +139,12 @@ used here because gzip CSV would push the largest captures past GitHub's
 
 Unlike 2017, **the cleaned 2018 data and its development split are not tracked
 by Git** because they are too large. Rebuild both locally with
-`python -B -m src.main --dataset cicids2018`.
+`python -B -m src.main --dataset cicids2018 --retrain`.
 
 The cleaned data contains 6,659,532 labeled flows: 5,329,008 benign and
 1,330,524 attack flows across 14 attack types.
 
-## Cleaning policy
+### Cleaning policy
 
 The CIC-IDS2017 policy applies wherever this export still has something to clean:
 
@@ -165,7 +167,7 @@ Rows with identical features but different labels are counted per file
 (`conflicting_label_rows`), not removed. There are 33,908 such rows, almost all
 in the two infiltration captures. Treat infiltration results with caution.
 
-## Compatibility with CIC-IDS2017
+### Compatibility with CIC-IDS2017
 
 All 77 candidate features have the same names as the CIC-IDS2017 features. The
 only 2017 feature absent here is `destination_port`, which the redistributor
@@ -174,11 +176,11 @@ extracted with different CICFlowMeter versions, so equal names do not prove
 identical definitions. Check distributions before training on one and testing
 on the other.
 
-## Development split and experiments
+### Development split and experiments
 
 ```powershell
-python -B -m src.main --dataset cicids2018           # development split + model
-python -B -m src.train_cicids2018                    # capture-day experiment
+python -B -m src.main --dataset cicids2018 --retrain           # development split + model
+python -B -m src.training.train_cicids2018 --output results/cicids2018_repeat --model-output models/cicids2018_repeat
 ```
 
 See [the development split](cicids2018_development/README.md),

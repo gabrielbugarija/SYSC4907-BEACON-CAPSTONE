@@ -6,7 +6,9 @@ from typing import Sequence
 import numpy as np
 import pandas as pd
 
-RENAMES = {
+# Column names used by CSE-CIC-IDS2018 / newer CICFlowMeter exports whose
+# wording differs from the snake_case CIC-IDS2017 training schema.
+RENAMES: dict[str, str] = {
     "Fwd Packets Length Total": "total_length_of_fwd_packets",
     "Bwd Packets Length Total": "total_length_of_bwd_packets",
     "Packet Length Min": "min_packet_length",
@@ -41,10 +43,12 @@ V4_ALIASES: dict[str, str] = {
 
 
 def column_name(name: str) -> str:
+    """Normalize a raw column header into snake_case (converting '/s' to '_per_s')."""
     return re.sub(r"[^a-z0-9]+", "_", name.lower().replace("/s", "_per_s")).strip("_")
 
 
 def feature_name(name: str) -> str:
+    """Map a raw CICFlowMeter header to its canonical training feature name."""
     return RENAMES.get(name, column_name(name))
 
 

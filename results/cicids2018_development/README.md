@@ -1,8 +1,7 @@
 # CSE-CIC-IDS2018 development model
 
 ```powershell
-python -B -m src.main --dataset cicids2018            # reuse a completed run, or create it
-python -B -m src.main --dataset cicids2018 --retrain  # new timestamped run
+python -B -m src.main --dataset cicids2018 --retrain  # fresh timestamped run
 ```
 
 Same configuration as the CIC-IDS2017 development model:
@@ -10,8 +9,9 @@ Same configuration as the CIC-IDS2017 development model:
 on the 77 candidate features, trained on the `train` partition of the
 [development split](../../datasets/cicids2018_development/README.md). The
 alert threshold is selected on development validation at at most 1% benign FPR.
-The fitted bundle is written to `models/cicids2018_development/` (about 915 MB,
-not tracked by Git). Per-flow predictions (`*.csv.gz`) are not tracked either.
+The original bundle used `models/cicids2018_development/`. A new run writes a
+timestamped model directory under `models/`. Fitted bundles (about 915 MB)
+and per-flow predictions (`*.csv.gz`) stay local.
 
 The run took 26 minutes on 5,288,120 training rows and 1,184,228 validation rows.
 

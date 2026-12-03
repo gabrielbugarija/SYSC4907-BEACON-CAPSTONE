@@ -1,3 +1,6 @@
 # Preserve the exact manifest bytes referenced by the frozen split SHA-256.
 datasets/cicids2017_cleaned/*.json -text whitespace=cr-at-eol
+# The published split and policy hashes were computed with CRLF line endings.
+datasets/cicids2017_development/*.json text eol=crlf
+results/selective_2018_trial0[12]/decision_policy.json text eol=crlf
 datasets/**/*.csv.gz binary

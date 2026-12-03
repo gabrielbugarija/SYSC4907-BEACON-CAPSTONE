@@ -1,38 +1,71 @@
+# Python environments, packaging and local development tools
 .venv/
-/build/
-/*.egg-info/
-.idea/
+venv/
 __pycache__/
-*.pyc
-src/__pycache__/
+*.py[cod]
+/build/
+/dist/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.idea/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
 
-# Original downloads stay local; prepared training data is versioned.
+# Captures are local inputs. Keep the published data and fixtures in Git.
+*.pcap
+*.pcapng
+/data/raw/*
+!/data/raw/csic_database.csv
+!/data/raw/cybersecurity.csv
+/data/processed/*
+!/data/processed/test/
+!/data/processed/training/
+/data/processed/*/*
+!/data/processed/test/test_data.csv
+!/data/processed/training/training_data.csv
 /datasets/MachineLearningCVE/
 /datasets/TrafficLabelling/
-
-# CIC-IDS2017 experiment binaries and per-flow ledgers
-/models/cicids2017/
-/results/cicids2017/*.csv.gz
-/models/cicids2017_development/
-/results/cicids2017_development/*.csv.gz
-/models/cicids2017_development_*/
-/results/cicids2017_development_*/
-
-# CSE-CIC-IDS2018 data is too large to version: originals, cleaned output and the
-# development split (hash-linked to the cleaned output) are rebuilt locally.
 /datasets/CSE-CIC-IDS2018/
 /datasets/cicids2018_cleaned/
 /datasets/cicids2018_development/*
 !/datasets/cicids2018_development/README.md
 
-# CSE-CIC-IDS2018 experiment binaries and per-flow ledgers
-/models/cicids2018/
-/results/cicids2018/*.csv.gz
-/models/cicids2018_development/
-/results/cicids2018_development/*.csv.gz
-/models/cicids2018_development_*/
-/results/cicids2018_development_*/
+# Preserve the historical CSIC baseline. New fitted models stay local.
+/models/*
+!/models/feature_schema.json
+!/models/logistic_regression.pkl
+!/models/random_forest.pkl
+!/models/balanced_random_forest.pkl
+*.joblib
 
-# Local experiment outputs and benchmark measurements
-/results/
+# Keep only compact reports from the named reference runs.
+/results/*
+!/results/metrics.csv
+!/results/cicids201[78]/
+!/results/cicids201[78]_development/
+!/results/selective_2018_trial0[12]/
+/results/*/*
+!/results/*/README.md
+!/results/*/metrics.csv
+!/results/*/attack_type_metrics.csv
+!/results/*/capture_metrics.csv
+!/results/*/split_counts.csv
+!/results/*/training_feature_importance.csv
+!/results/*/protocol.json
+!/results/*/run.json
+!/results/selective_2018_trial0[12]/comparison.csv
+!/results/selective_2018_trial0[12]/evaluation_counts.csv
+!/results/selective_2018_trial0[12]/decision_policy.json
+!/results/selective_2018_trial0[12]/fit.json
+!/results/selective_2018_trial0[12]/prepared.json
+!/results/selective_2018_trial0[12]/speed.csv
+!/results/selective_2018_trial01/2017_reference_comparison.csv
 /Reports/cicids2018_audit/

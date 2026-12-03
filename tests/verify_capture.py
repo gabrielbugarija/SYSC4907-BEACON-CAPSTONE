@@ -21,7 +21,7 @@ def score_csv(model_path: Path, capture_path: Path) -> list[dict[str, str]]:
         output = Path(directory) / "scored.csv"
         subprocess.run(
             [
-                sys.executable, "-I", "-m", "src.inference.score_cicflowmeter",
+                sys.executable, "-I", "-m", "beacon.csv",
                 str(model_path.resolve()), str(capture_path.resolve()), "-o", str(output),
             ],
             cwd=directory,

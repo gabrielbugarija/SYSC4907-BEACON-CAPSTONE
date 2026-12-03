@@ -59,7 +59,7 @@ Each teammate builds it locally:
    redistribution. Filenames look like
    `Botnet-Friday-02-03-2018_TrafficForML_CICFlowMeter.parquet`.
 2. Put them, unrenamed, in `datasets/CSE-CIC-IDS2018/`.
-3. Run `python -B -m src.main --dataset cicids2018`. This cleans the data,
+3. Run `python -B -m src.main --dataset cicids2018 --retrain`. This cleans the data,
    builds the split and trains the model in about 30 minutes.
 
 The cleaner checks that exactly these ten files are present. The split and the
@@ -81,14 +81,13 @@ largest files past GitHub's 100 MiB limit. Read it with `pd.read_parquet(path)`.
 Run all commands from the repository root:
 
 ```powershell
-python -B -m src.main --dataset cicids2018            # clean -> split -> train dev model (reuses completed stages)
 python -B -m src.main --dataset cicids2018 --retrain  # train a fresh, timestamped run
-python -B -m src.train_cicids2018                     # capture-day experiment
-python -B -m src.main                                 # unchanged: CIC-IDS2017 (default)
+python -B -m src.training.train_cicids2018 --output results/cicids2018_repeat --model-output models/cicids2018_repeat
+python -B -m src.main --retrain                       # CIC-IDS2017 development run
 ```
 
-Run individual stages with `src.clean_cicids2018`,
-`src.prepare_cicids2018_development` and `src.train_cicids2018_development`.
+Run individual stages with `src.preparation.clean_cicids2018`,
+`src.preparation.prepare_cicids2018_development` and `src.training.train_cicids2018_development`.
 Every stage refuses to overwrite existing output and verifies input hashes.
 Approximate run times on a 6-core laptop with 17 GB RAM:
 

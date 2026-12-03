@@ -1,167 +1,95 @@
-## Score flows from a host
+# BEACON
 
-Install BEACON from the checkout with `python -m pip install .` using Python
-3.11 or newer. Supply a trusted joblib bundle and use the scikit-learn version
-that trained it (1.9.1 for the selective trial02 bundle).
+BEACON is the flow-based network intrusion detector for the SYSC 4907 SentinelAI capstone. Give it a **completed CICFlowMeter flow** and it returns an attack score and an alert decision. The repository includes the scoring package, the experiments that produced the model, and the fixtures used to verify host integrations.
 
-### Python
+A Python backend can call the scorer directly. A Node.js backend can keep a Python worker open and exchange one JSON record per line. Both use the same model and decision policy. Live traffic collection, gRPC forwarding, the broker, and downstream agents are planned parts of the system. The architecture diagrams describe that wider design. [System diagrams](diagrams/)
 
-Load the model once and reuse it for each completed flow. Pass a dictionary
-keyed by model feature names or CICFlowMeter headers.
+## Set up a development checkout
+
+Use Python 3.11 or newer. The selective trial02 model was trained with Python 3.13 and scikit-learn 1.9.1. From the repository root, run:
+
+```shell
+python dev_setup.py
+```
+
+Setup creates or reuses `.venv`, installs BEACON in editable mode, and selects the development dependencies. Restart a running Python process or worker to pick up source edits. Activate the environment before using the commands below.
+
+| Shell | Activate the environment |
+|---|---|
+| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+| macOS or Linux | `source .venv/bin/activate` |
+
+Check the installation with `python -m unittest discover -s tests -v`. The unit suite uses small synthetic models and runs without the trial02 bundle or the original dataset downloads.
+
+## Score a flow
+
+For trial02, obtain the team's trusted `candidate.joblib` and place it beside its matching [decision policy](results/selective_2018_trial02/decision_policy.json). The examples assume both files are under `results/selective_2018_trial02/`. The fitted candidate is about 916 MB and is distributed separately from the checkout.
 
 ```python
 import csv
 from beacon import Beacon
 
 detector = Beacon.load("results/selective_2018_trial02/candidate.joblib")
-with open("flows.csv", newline="") as stream:
-    for flow in csv.DictReader(stream):
-        result = detector.score(flow)
-        print(result.score, result.flagged)
+with open("tests/fixtures/host/flow.csv", newline="", encoding="utf-8") as stream:
+    result = detector.score(next(csv.DictReader(stream)))
+
+print(result.score, result.flagged)  # approximately 0.496223, True
 ```
 
-BEACON flags a flow when `score >= threshold`. An embedded threshold takes
-precedence. Otherwise, an adjacent `decision_policy.json` must match the model's
-SHA-256 and decision rule. An augmentation candidate requires one of these
-threshold sources. Legacy bundles with neither use `0.5`.
+**Why is this flow flagged?** Its score exceeds trial02's saved threshold of `0.460740417928305`. The loader checks the adjacent policy against the bundle's SHA-256. The feature adapter maps exporter headers to the ordered training columns. Missing or ambiguous required features produce an error. [Feature adapter](beacon/features.py) · [Scoring and policy](beacon/scoring.py)
 
-### Node.js
+| Integration | Entry point |
+|---|---|
+| Python backend | Load once with `Beacon.load(path)`. Call `score(flow)` per completed flow or `score_batch(frame)` for a DataFrame. |
+| Node.js backend | Spawn the environment's Python with `-m beacon MODEL_PATH`. Send a JSON object and newline to stdin for each flow. Read one ordered response from stdout. Diagnostics go to stderr. [Working Node client](tests/verify_worker.mjs) |
+| Offline CSV | Run `python -m beacon.csv MODEL_PATH flows.csv -o scored.csv`. The output includes the decision, threshold, and available flow identifiers. [CSV scorer](beacon/csv.py) |
 
-Start one Python worker and send one JSON object per line. Save this example
-as `host.mjs` and run `node host.mjs MODEL_PATH FLOW.json` with the installed
-Python on PATH. The example sends one flow and closes stdin to end the worker.
+## Train and evaluate
 
-```js
-import { spawn } from "node:child_process";
-import { once } from "node:events";
-import { readFile } from "node:fs/promises";
-import { createInterface } from "node:readline";
+**CIC-IDS2017** is the reproducible starting point. The cleaned captures and frozen split assignments are versioned. Run `python -m src.main --retrain` to train into fresh, timestamped directories under `models/` and `results/`.
 
-const [model, file] = process.argv.slice(2);
-const flow = JSON.parse(await readFile(file, "utf8"));
-const worker = spawn("python", ["-m", "beacon", model], {
-  stdio: ["pipe", "pipe", "inherit"],
-});
-const closed = once(worker, "close");
-const replies = createInterface({ input: worker.stdout });
-worker.stdin.end(JSON.stringify(flow) + "\n");
-for await (const line of replies) console.log(JSON.parse(line));
-const [code] = await closed;
-process.exitCode = code ?? 1;
+**CSE-CIC-IDS2018** requires the ten parquet captures described in the dataset guide. After placing them in `datasets/CSE-CIC-IDS2018/`, run `python -m src.main --dataset cicids2018 --retrain`. The workflow cleans the data, prepares the development split, fits the class-weighted Random Forest, and records its metrics. [Dataset preparation](datasets/README.md) · [2018 integration report](Reports/CSE-CIC-IDS2018-Integration.md)
+
+**Selective augmentation** trains the 2018 model with selected 2017 flows using the 77 shared features. With both datasets prepared and the fitted 2018 baseline available, run `python -m src.training.selective_augmentation results/my_trial02 PATH_TO_2018_BASELINE --trial 2`. The output directory must be new. [Experiment code](src/training/selective_augmentation.py) · [Trial02 protocol](results/selective_2018_trial02/protocol.json)
+
+### How to read the results
+
+The original CSIC experiment classified HTTP events using logistic regression and two Random Forest configurations. On its test set, the class-weighted forest detected 28 of 100 attacks with 8 false alarms among 2,400 benign events. The CIC experiments below use completed network flows and different evaluation sets. [Historical baseline metrics](results/metrics.csv)
+
+The table compares both models on the same retained development flows at their respective selected thresholds. Recall is the fraction of labeled attacks flagged. False-positive rate is the fraction of benign flows flagged. [Full comparison and per-family results](results/selective_2018_trial02/comparison.csv)
+
+| Development flows | 2018 baseline recall | Trial02 recall | 2018 baseline false-positive rate | Trial02 false-positive rate |
+|---|---:|---:|---:|---:|
+| CIC-IDS2017 | 2.06% | 98.16% | 3.30% | 1.20% |
+| CSE-CIC-IDS2018 | 96.34% | 96.34% | 1.00% | 1.00% |
+
+The augmentation targeted gaps observed during development. Independent evaluation on fresh labeled traffic is still open. The separate capture-day experiments measure transfer across days and attack families. [2017 capture-day results](results/cicids2017/README.md) · [2018 capture-day results](results/cicids2018/README.md)
+
+## Repository map
+
+| Location | Responsibility |
+|---|---|
+| [beacon/](beacon/) | Installable scorer, feature normalization, CSV command, and persistent JSON-lines worker. |
+| [src/main.py](src/main.py) · [preparation/](src/preparation/) · [training/](src/training/) | Dataset orchestration, cleanup, split assignment, model fitting, threshold selection, and augmentation. |
+| [src/evaluation/](src/evaluation/) | Reference-model comparison and performance audit. |
+| [src/inference/](src/inference/) · [src/legacy/](src/legacy/) | Compatibility entry point for the original CSV command and historical CSIC HTTP-event baseline code. |
+| [datasets/](datasets/) · [data/](data/) | CIC flow datasets and preparation instructions, plus the historical baseline inputs under `data/`. |
+| [models/](models/) · [results/](results/) | Historical baseline artifacts, local fitted models, and published experiment summaries. |
+| [tests/](tests/) | Unit tests, frozen predictions, Node integration check, and a 61-flow replay. |
+| [Reports/](Reports/) · [diagrams/](diagrams/) | Capstone proposal, dataset integration report, and system design. |
+
+To reproduce the 2018 performance audit, install its optional dependencies with `python -m pip install -e ".[dev,benchmark]"`. Run `python -m src.evaluation.benchmark_cicids2018 --help` for model and output options. The audit uses local prepared captures and a fitted 2018 development model.
+
+Version control keeps the prepared 2017 training inputs, compact experiment summaries, decision policies, and test fixtures. Raw capture downloads, new fitted bundles, per-flow experiment ledgers, caches, and scratch runs stay local. [.gitignore](.gitignore)
+
+## Package and verify a release
+
+Build the wheel with `python -m pip wheel --no-deps . -w dist`. In a **separate virtual environment**, install the generated wheel and the scikit-learn version that trained the model. For the current release candidate:
+
+```shell
+python -m pip install dist/beacon_flow_scorer-0.1.0-py3-none-any.whl scikit-learn==1.9.1
+python -I tests/verify_host.py results/selective_2018_trial02/candidate.joblib
+python -I tests/verify_capture.py results/selective_2018_trial02/candidate.joblib tests/fixtures/host/recorded_flows.csv
 ```
 
-For a persistent session, use `worker.stdin.write(JSON.stringify(flow) + "\n")`
-for each request and call `worker.stdin.end()` after the last one. Each line
-gets a flushed response in order, either `{"score":0.49,"flagged":true}` or
-an object with an `error` string. Diagnostics go to stderr. A startup failure
-exits nonzero.
-
-### Score a CSV
-
-```powershell
-python -m src.inference.score_cicflowmeter MODEL_PATH flows.csv -o scored.csv
-```
-
-Omit `-o` to print the scored rows to stdout.
-
-### Verify the installed package
-
-Run these commands from outside the checkout using the Python environment where
-you installed BEACON. Keep the trial02 decision policy beside the bundle.
-The first check also requires Node.js on PATH.
-
-```powershell
-$repo = 'C:\path\to\SYSC4907-BEACON-CAPSTONE'
-$model = "$repo/results/selective_2018_trial02/candidate.joblib"
-python -I "$repo/tests/verify_host.py" $model
-python -I "$repo/tests/verify_capture.py" $model "$repo/tests/fixtures/host/recorded_flows.csv"
-```
-
-`verify_host.py` compares Python, CSV, and Node.js results with a prediction
-saved from the original CSV command. `verify_capture.py` scores 61 recorded
-flows individually and compares them, in order, with a single CSV batch. Both
-checks require scores within `1e-12` absolute tolerance and exact flag matches.
-See the [fixture notes](tests/fixtures/host/README.md) for the source records.
-
-The replay reports model load time, median and 95th-percentile time per call
-to `score`, and flows scored per second by one worker. CSV I/O is excluded.
-To measure incoming traffic, count completed flows on the host over a known interval.
-
-## Run the current model workflow
-
-### Train after pulling main
-
-The prepared CIC-IDS2017 captures and frozen split assignments are included in
-Git (about 400 MiB compressed). A normal clone or pull downloads them; Git LFS
-and the original raw CSV downloads are not required for training.
-
-```powershell
-git switch main
-git pull --ff-only origin main
-python -m pip install -r requirements.txt
-python -B -m src.main --retrain
-```
-
-Use `--retrain` on a fresh checkout: saved experiment results are versioned,
-but fitted models are local. This trains a new model using the included data
-and saves it and its evaluation in new timestamped directories.
-
-### Reuse a local model run
-
-From the repository root:
-
-```powershell
-python -B -m src.main
-```
-
-This runs CIC-IDS2017 cleaning, development split preparation, and training with
-development evaluation. Completed preparation stages are reused. If the default
-model run is already complete, it displays saved metrics and paths instead of
-training again. This command does not classify new traffic.
-
-To train again while keeping earlier models and results:
-
-```powershell
-python -B -m src.main --retrain
-```
-
-New runs go into timestamped directories under `models/` and `results/`.
-The eight original CSVs in `datasets/TrafficLabelling/` are needed only to
-rebuild the cleaned data; see the [data preparation guide](datasets/README.md). Incomplete preparation
-directories are not overwritten. These are development estimates, not independent
-test results. `cybersecurity.csv` is not used by this entry point.
-
-## Legacy baseline preparation
-Goal: Take existing cybersecurity datasets and preprocess them for the random
-forest model to digest.
-
-
-## Run
-# STEP-BY-STEP PLAN
-1. [x] Load the JSON files
-   - data/raw/ contains the raw json datasets (csic_database.csv, cybersecurity.csv)
-2. [x] Select useful/relevant fields
-3. [x] Encode categorical columns
-   - label encoding: "label" == 0 -> benign, "label" == 1 -> malicious
-4. [x] Handle missing values
-5. [x] Create a target label (malicious vs benign)
-6. [x] Split into train/test sets
-7. [x] Place processed datasets inside the data/processed/ directory for random forest model consumption
-
-# PROBLEMS TO FIX (IF ANY)
-
-## CIC-IDS2017 integration
-
-The CIC-IDS2017 experiment uses a separate class-weighted Random Forest and
-preserves the existing event-level models. Place the original labeled flow CSVs
-in `datasets/TrafficLabelling/`, then run from the repository root:
-
-```powershell
-python -B -m src.clean_cicids2017
-python -B -m src.train_cicids2017
-```
-
-Both commands require fresh output directories. See the
-[data preparation guide](datasets/README.md) and
-[evaluation protocol and results](results/cicids2017/README.md) for input
-contracts, capture-day splits and known dataset limitations.
+Run these commands from the checkout using the wheel environment's Python. The first verifier also needs Node.js on PATH. It compares Python, CSV, and Node outputs with a frozen prediction. The second checks score, flag, and order for all 61 recorded flows. [Fixture provenance](tests/fixtures/host/README.md) · [Software license](LICENSE)

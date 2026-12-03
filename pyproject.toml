@@ -9,5 +9,9 @@ description = "Score CICFlowMeter records with a trusted BEACON model bundle"
 requires-python = ">=3.11"
 dependencies = ["joblib", "numpy", "pandas", "scikit-learn"]
 
+[project.optional-dependencies]
+dev = ["pyarrow", "scikit-learn==1.9.1"]
+benchmark = ["psutil", "pyarrow"]
+
 [tool.setuptools]
 packages = ["beacon", "src.inference"]

@@ -1,6 +1,6 @@
 # Development split with scan and bot examples
 
-Run `python -B -m src.prepare_cicids2017_development` from the repository root
+Run `python -B -m src.preparation.prepare_cicids2017_development` from the repository root
 to prepare this split. The command requires a fresh output directory and
 verifies the cleaned input hashes. Its completed manifest is written last.
 

@@ -1,9 +1,9 @@
 # Scan and bot development experiment
 
-Run `python -B -m src.train_cicids2017_development` after preparing the frozen
-development assignments. Both model and result output directories must be new.
+Run `python -m src.main --retrain` to repeat the experiment with the frozen
+development assignments and fresh timestamped model and result directories.
 Completion is recorded in `run.json`; `protocol.json` alone means the run is
-unfinished. Models are saved in `models/cicids2017_development/`.
+unfinished. The original model directory was `models/cicids2017_development/`.
 
 The model is a 200-tree RandomForestClassifier with class_weight="balanced",
 seed 42 and four workers. It fits on 2,192,119 training rows, including 1,422
