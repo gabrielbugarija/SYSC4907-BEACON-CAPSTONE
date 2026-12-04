@@ -9,6 +9,19 @@ import sys
 from . import Beacon
 
 
+MAX_RECORD_BYTES = 64 * 1024  # Includes the line ending, if present.
+MAX_FIELDS = 256
+
+
+def flow_object(pairs: list[tuple]) -> dict:
+    if len(pairs) > MAX_FIELDS:
+        raise ValueError("Too many flow fields")
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate JSON key")
+    return fields
+
+
 def reject_constant(value: str) -> None:
     """Reject non-standard JSON numeric constants such as NaN and Infinity."""
     raise ValueError(f"Invalid JSON number: {value}")
@@ -17,17 +30,26 @@ def reject_constant(value: str) -> None:
 def main() -> None:
     """Run a persistent stdin/stdout JSON-lines flow scoring worker."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("model_path")
+    parser.add_argument("model_path", nargs="?", help="Optional trusted model override")
+    digests = parser.add_mutually_exclusive_group()
+    digests.add_argument("--model-sha256", help="Trusted digest for a standalone model override")
+    digests.add_argument("--policy-sha256", help="Trusted digest for an override's decision policy")
     args = parser.parse_args()
     try:
         with redirect_stdout(sys.stderr):
-            detector = Beacon.load(args.model_path)
+            detector = Beacon.load(args.model_path, model_sha256=args.model_sha256, policy_sha256=args.policy_sha256)
     except Exception as exc:
         parser.exit(1, f"Failed to load model: {exc}\n")
 
-    for line in sys.stdin.buffer:
+    stream = sys.stdin.buffer
+    while line := stream.readline(MAX_RECORD_BYTES + 1):
+        if len(line) > MAX_RECORD_BYTES:
+            print(json.dumps({"error": "Flow record exceeds byte limit"}), flush=True)
+            while line and not line.endswith(b"\n"):
+                line = stream.readline(MAX_RECORD_BYTES)
+            continue
         try:
-            flow = json.loads(line, parse_constant=reject_constant)
+            flow = json.loads(line, parse_constant=reject_constant, object_pairs_hook=flow_object)
             with redirect_stdout(sys.stderr):
                 result = detector.score(flow)
             response = json.dumps(asdict(result), allow_nan=False)

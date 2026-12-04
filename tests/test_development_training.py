@@ -66,6 +66,7 @@ class DevelopmentTrainingTests(unittest.TestCase):
                 self.assertEqual((run["status"], run["train_rows"], run["validation_rows"]), ("complete", 4, 2))
                 recorded = pd.read_csv(results / "development_validation_predictions.csv.gz")
                 self.assertEqual(recorded.source_row.tolist(), [3, 4])
-                detector = Beacon.load(config.default_models_dir / "balanced_random_forest.joblib")
+                model_path = config.default_models_dir / "balanced_random_forest.joblib"
+                detector = Beacon.load(model_path, model_sha256=digest(model_path))
                 replay = detector.score_batch(frame.iloc[2:4])
                 self.assertEqual(replay.flagged.tolist(), recorded.validation_selected_prediction.astype(bool).tolist())

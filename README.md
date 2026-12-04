@@ -44,6 +44,10 @@ print(result.score, result.flagged)  # approximately 0.496223, True
 | Node.js backend | Spawn the environment's Python with `-m beacon MODEL_PATH`. Send a JSON object and newline to stdin for each flow. Read one ordered response from stdout. Diagnostics go to stderr. [Working Node client](tests/verify_worker.mjs) |
 | Offline CSV | Run `python -m beacon.csv MODEL_PATH flows.csv -o scored.csv`. The output includes the decision, threshold, and available flow identifiers. [CSV scorer](beacon/csv.py) |
 
+The release build and loader pin the SHA-256 of the complete trial02 policy, which contains the model digest. Loading requires temporary disk space equal to the model size. For an alternate model, obtain the digest from the trusted producer. Pass `model_sha256=...` to `Beacon.load(path)` for a standalone bundle, or `policy_sha256=...` for a bundle with an external decision policy. Both CLIs accept the corresponding `--model-sha256` and `--policy-sha256` options.
+
+The worker accepts at most 64 KiB per JSON record including its line ending, and 256 fields per object. Repeated keys and oversized records each produce one error. Scoring resumes at the next line.
+
 ## Train and evaluate
 
 **CIC-IDS2017** is the reproducible starting point. The cleaned captures and frozen split assignments are versioned. Run `python -m src.main --retrain` to train into fresh, timestamped directories under `models/` and `results/`.
