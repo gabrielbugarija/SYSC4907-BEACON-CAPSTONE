@@ -4,6 +4,16 @@ BEACON is the flow-based network intrusion detector for the SYSC 4907 SentinelAI
 
 A Python backend can call the scorer directly. A Node.js backend can keep a Python worker open and exchange one JSON record per line. Both use the same model and decision policy. Live traffic collection, gRPC forwarding, the broker, and downstream agents are planned parts of the system. The architecture diagrams describe that wider design. [System diagrams](diagrams/)
 
+## Install the scorer
+
+Download or copy the team's BEACON release wheel and install it in your backend's Python environment.
+
+```shell
+python -m pip install ./beacon_flow_scorer-0.2.0-py3-none-any.whl
+```
+
+The wheel includes the current trained model and its decision policy. A Node backend can start the installed Python with `python -m beacon` and send completed flows as JSON lines. The worker loads the model at startup and reuses it for the session.
+
 ## Set up a development checkout
 
 Use Python 3.11 or newer. The selective trial02 model was trained with Python 3.13 and scikit-learn 1.9.1. From the repository root, run:
@@ -23,15 +33,14 @@ Check the installation with `python -m unittest discover -s tests -v`. The unit 
 
 ## Score a flow
 
-For trial02, obtain the team's trusted `candidate.joblib` and place it beside its matching [decision policy](results/selective_2018_trial02/decision_policy.json). The examples assume both files are under `results/selective_2018_trial02/`. The fitted candidate is about 916 MB and is distributed separately from the checkout.
+With the release wheel installed, pass a completed flow to `beacon.score()`. Python loads the model on the first call and reuses it. This example uses the repository's sample CSV.
 
 ```python
 import csv
-from beacon import Beacon
+from beacon import score
 
-detector = Beacon.load("results/selective_2018_trial02/candidate.joblib")
 with open("tests/fixtures/host/flow.csv", newline="", encoding="utf-8") as stream:
-    result = detector.score(next(csv.DictReader(stream)))
+    result = score(next(csv.DictReader(stream)))
 
 print(result.score, result.flagged)  # approximately 0.496223, True
 ```
@@ -40,9 +49,9 @@ print(result.score, result.flagged)  # approximately 0.496223, True
 
 | Integration | Entry point |
 |---|---|
-| Python backend | Load once with `Beacon.load(path)`. Call `score(flow)` per completed flow or `score_batch(frame)` for a DataFrame. |
-| Node.js backend | Spawn the environment's Python with `-m beacon MODEL_PATH`. Send a JSON object and newline to stdin for each flow. Read one ordered response from stdout. Diagnostics go to stderr. [Working Node client](tests/verify_worker.mjs) |
-| Offline CSV | Run `python -m beacon.csv MODEL_PATH flows.csv -o scored.csv`. The output includes the decision, threshold, and available flow identifiers. [CSV scorer](beacon/csv.py) |
+| Python backend | Call `beacon.score(flow)`. To preload during application startup or to score batches, use `detector = Beacon.load()`. |
+| Node.js backend | Spawn the environment's Python with `-m beacon`. Send a JSON object and newline to stdin for each flow. Read one ordered response from stdout. Diagnostics go to stderr. [Working Node client](tests/verify_worker.mjs) |
+| Offline CSV | Run `python -m beacon.csv flows.csv -o scored.csv`. The output includes the decision, threshold, and available flow identifiers. [CSV scorer](beacon/csv.py) |
 
 The release build and loader pin the SHA-256 of the complete trial02 policy, which contains the model digest. Loading requires temporary disk space equal to the model size. For an alternate model, obtain the digest from the trusted producer. Pass `model_sha256=...` to `Beacon.load(path)` for a standalone bundle, or `policy_sha256=...` for a bundle with an external decision policy. Both CLIs accept the corresponding `--model-sha256` and `--policy-sha256` options.
 
@@ -88,12 +97,12 @@ Version control keeps the prepared 2017 training inputs, compact experiment summ
 
 ## Package and verify a release
 
-Build the wheel with `python -m pip wheel --no-deps . -w dist`. In a **separate virtual environment**, install the generated wheel and the scikit-learn version that trained the model. For the current release candidate:
+Release maintainers need the fitted `results/selective_2018_trial02/candidate.joblib` alongside its versioned policy. Editable installs use that same local bundle for default predictions. Build the wheel with `python -m pip wheel --no-deps . -w dist`. The build checks the model hash and packages both files. In a separate virtual environment, install and verify the result.
 
 ```shell
-python -m pip install dist/beacon_flow_scorer-0.1.0-py3-none-any.whl scikit-learn==1.9.1
-python -I tests/verify_host.py results/selective_2018_trial02/candidate.joblib
-python -I tests/verify_capture.py results/selective_2018_trial02/candidate.joblib tests/fixtures/host/recorded_flows.csv
+python -m pip install dist/beacon_flow_scorer-0.2.0-py3-none-any.whl
+python -I tests/verify_host.py
+python -I tests/verify_capture.py tests/fixtures/host/recorded_flows.csv
 ```
 
 Run these commands from the checkout using the wheel environment's Python. The first verifier also needs Node.js on PATH. It compares Python, CSV, and Node outputs with a frozen prediction. The second checks score, flag, and order for all 61 recorded flows. [Fixture provenance](tests/fixtures/host/README.md) · [Software license](LICENSE)

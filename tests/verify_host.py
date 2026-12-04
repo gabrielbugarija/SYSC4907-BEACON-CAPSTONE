@@ -1,4 +1,4 @@
-"""Run with the installed Python and an absolute path to the selective trial02 bundle."""
+"""Verify the installed release model, optionally using a trusted trial02 override."""
 
 import argparse
 import csv
@@ -18,9 +18,9 @@ from beacon import Beacon
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "host"
 
 
-def verify_host(model_path: Path) -> None:
+def verify_host(model_path: Path | None) -> None:
     """Check all three installed interfaces against the frozen CSV prediction."""
-    model_path = model_path.resolve()
+    model_args = [str(model_path.resolve())] if model_path is not None else []
     installed = distribution("beacon-flow-scorer").locate_file("beacon/__init__.py")
     if Path(beacon.__file__).resolve() != installed.resolve():
         raise RuntimeError("Run with the installed BEACON package and Python -I")
@@ -47,7 +47,7 @@ def verify_host(model_path: Path) -> None:
         assert startup.returncode != 0 and startup.stdout == ""
         assert "Model bundle not found" in startup.stderr
 
-        command = [sys.executable, "-I", "-m", "src.inference.score_cicflowmeter", str(model_path)]
+        command = [sys.executable, "-I", "-m", "src.inference.score_cicflowmeter", *model_args]
         run = subprocess.run(
             command + [str(FIXTURES / "flow.csv")],
             cwd=directory, capture_output=True, text=True, check=True,
@@ -72,7 +72,7 @@ def verify_host(model_path: Path) -> None:
             assert [(r["Timestamp"], r["Flow ID"]) for r in reader] == [("second", "B"), ("first", "A")]
 
         subprocess.run(
-            ["node", str(Path(__file__).with_name("verify_worker.mjs").resolve()), sys.executable, str(model_path)],
+            ["node", str(Path(__file__).with_name("verify_worker.mjs").resolve()), sys.executable, *model_args],
             input=json.dumps({"flow": flow, "score": score, "flagged": flagged}),
             text=True, cwd=directory, check=True,
         )
@@ -81,5 +81,5 @@ def verify_host(model_path: Path) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("model", type=Path, help="Path to the selective trial02 bundle")
+    parser.add_argument("model", nargs="?", type=Path, help="Optional trial02 bundle override")
     verify_host(parser.parse_args().model)

@@ -15,14 +15,15 @@ import beacon
 from beacon import Beacon
 
 
-def score_csv(model_path: Path, capture_path: Path) -> list[dict[str, str]]:
+def score_csv(model_path: Path | None, capture_path: Path) -> list[dict[str, str]]:
     """Collect batch predictions before loading the host's copy of the model."""
     with TemporaryDirectory() as directory:
         output = Path(directory) / "scored.csv"
+        model_args = [str(model_path.resolve())] if model_path is not None else []
         subprocess.run(
             [
                 sys.executable, "-I", "-m", "beacon.csv",
-                str(model_path.resolve()), str(capture_path.resolve()), "-o", str(output),
+                *model_args, str(capture_path.resolve()), "-o", str(output),
             ],
             cwd=directory,
             check=True,
@@ -31,7 +32,7 @@ def score_csv(model_path: Path, capture_path: Path) -> list[dict[str, str]]:
             return list(csv.DictReader(stream))
 
 
-def verify_capture(model_path: Path, capture_path: Path) -> None:
+def verify_capture(model_path: Path | None, capture_path: Path) -> None:
     """Compare decisions in capture order and time each single-flow scoring call."""
     installed = distribution("beacon-flow-scorer").locate_file("beacon/__init__.py")
     if Path(beacon.__file__).resolve() != installed.resolve():
@@ -72,7 +73,7 @@ def verify_capture(model_path: Path, capture_path: Path) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("model", type=Path)
+    parser.add_argument("model", nargs="?", type=Path)
     parser.add_argument("capture", type=Path, help="Recorded CSV with unique Flow IDs")
     args = parser.parse_args()
     verify_capture(args.model, args.capture)

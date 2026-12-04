@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 const { flow, score, flagged } = JSON.parse(readFileSync(0, "utf8"));
-const [python, model] = process.argv.slice(2);
-const worker = spawn(python, ["-I", "-m", "beacon", model], {
+const [python, ...modelArgs] = process.argv.slice(2);
+const worker = spawn(python, ["-I", "-m", "beacon", ...modelArgs], {
   stdio: ["pipe", "pipe", "inherit"],
 });
 const closed = once(worker, "close");
