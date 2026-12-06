@@ -9,12 +9,13 @@ from collections import Counter
 import hashlib
 import json
 from pathlib import Path
-import re
 import time
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
+
+from beacon.features import column_name
 
 # Root project path and expected original raw files
 ROOT = Path(__file__).resolve().parents[2]
@@ -87,19 +88,54 @@ def digest(path: Path) -> str:
     return h.hexdigest()
 
 
-def column_name(name: str) -> str:
-    """Normalize raw CSV column header to snake_case.
+def sanitize_numeric_series(
+    series: pd.Series,
+    key: str,
+    counts: Dict[str, Any],
+    *,
+    allow_window_sentinel: bool = False,
+    max_integer: Optional[int] = None,
+) -> pd.Series:
+    """Convert a flow column to float64 and mask invalid values to NaN.
 
-    Converts rate indicators ('/s' -> '_per_s'), lowercases, replaces
-    non-alphanumeric characters with underscores, and strips boundary underscores.
+    Replaces infinities, negative measurements, optional ``-1`` window-size
+    sentinels, and out-of-range integer identifiers (ports or IP protocols)
+    with ``NaN`` while updating per-column audit counters.
 
     Args:
-        name (str): Original column header string.
+        series: Raw input column series.
+        key: Standardized snake_case column key for audit counters.
+        counts: Mutable counter dictionary tracking missing and masked values.
+        allow_window_sentinel: If True, treat ``-1`` as an unavailable sentinel
+            rather than a negative measurement error.
+        max_integer: If set, require finite values to be integers in
+            ``[0, max_integer]`` (e.g., 65535 for ports, 255 for protocol).
 
     Returns:
-        str: Normalized snake_case column identifier.
+        Sanitized float64 series with invalid entries masked to ``NaN``.
     """
-    return re.sub(r"[^a-z0-9]+", "_", name.lower().replace("/s", "_per_s")).strip("_")
+    values = pd.to_numeric(series, errors="raise").astype("float64")
+    counts["original_missing"][key] += int(values.isna().sum())
+
+    infinity = np.isinf(values)
+    sentinel = values.eq(-1) if allow_window_sentinel else pd.Series(False, index=values.index)
+    negative = values.lt(0) & ~sentinel
+    invalid_range = (
+        values.gt(max_integer) | (values.notna() & np.isfinite(values) & values.mod(1).ne(0))
+        if max_integer is not None
+        else pd.Series(False, index=values.index)
+    )
+
+    counts["infinite_to_missing"][key] += int(infinity.sum())
+    counts["window_sentinel_to_missing"][key] += int(sentinel.sum())
+    counts["negative_to_missing"][key] += int((negative & ~infinity).sum())
+    counts["out_of_range_to_missing"][key] += int(
+        (invalid_range & ~infinity & ~negative).sum()
+    )
+
+    masked = values.mask(infinity | sentinel | negative | invalid_range)
+    counts["cleaned_missing"][key] += int(masked.isna().sum())
+    return masked
 
 
 def clean_chunk(
@@ -181,36 +217,19 @@ def clean_chunk(
         if column in TEXT_COLUMNS:
             continue
 
-        values = pd.to_numeric(frame[column], errors="raise").astype("float64")
-        key = column_name(column)
-        counts["original_missing"][key] += int(values.isna().sum())
-
-        infinity = np.isinf(values)
-        sentinel = values.eq(-1) if column in WINDOW_COLUMNS else pd.Series(False, index=values.index)
-        negative = values.lt(0) & ~sentinel
-        invalid_range = pd.Series(False, index=values.index)
-
-        # Port numbers must be integers in [0, 65535]
+        max_integer: Optional[int] = None
         if column in {"Source Port", "Destination Port"}:
-            invalid_range = values.gt(65535) | (
-                values.notna() & np.isfinite(values) & values.mod(1).ne(0)
-            )
-        # IP Protocol numbers must be integers in [0, 255]
+            max_integer = 65535
         elif column == "Protocol":
-            invalid_range = values.gt(255) | (
-                values.notna() & np.isfinite(values) & values.mod(1).ne(0)
-            )
+            max_integer = 255
 
-        counts["infinite_to_missing"][key] += int(infinity.sum())
-        counts["window_sentinel_to_missing"][key] += int(sentinel.sum())
-        counts["negative_to_missing"][key] += int((negative & ~infinity).sum())
-        counts["out_of_range_to_missing"][key] += int(
-            (invalid_range & ~infinity & ~negative).sum()
+        frame[column] = sanitize_numeric_series(
+            frame[column],
+            column_name(column),
+            counts,
+            allow_window_sentinel=column in WINDOW_COLUMNS,
+            max_integer=max_integer,
         )
-
-        # Mask invalid values to NaN
-        frame[column] = values.mask(infinity | sentinel | negative | invalid_range)
-        counts["cleaned_missing"][key] += int(frame[column].isna().sum())
 
     # 7. Normalize column names to snake_case
     renamed = {c: column_name(c) for c in frame.columns}

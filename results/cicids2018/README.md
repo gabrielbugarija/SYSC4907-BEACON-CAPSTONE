@@ -5,7 +5,7 @@ with the same model (`RandomForestClassifier(n_estimators=200, class_weight="bal
 threshold rule and exact-match purge policy.
 
 ```powershell
-python -B -m src.train_cicids2018
+python -B -m src.training.train_cicids2018 --output results/cicids2018_repeat --model-output models/cicids2018_repeat
 ```
 
 The runner refuses to overwrite an existing experiment; pass fresh `--output`

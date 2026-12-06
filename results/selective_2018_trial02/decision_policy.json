@@ -1,0 +1,6 @@
+{
+  "threshold": 0.460740417928305,
+  "decision_rule": "score >= threshold",
+  "evaluation": "development only",
+  "model_sha256": "af85d55ad36bc72d1adf796ff447f42aa826ff61cce2f5f0e6db616e2dde97fd"
+}

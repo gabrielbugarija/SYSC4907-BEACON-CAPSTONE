@@ -5,7 +5,6 @@ Requires the local 2017 development bundle, cleaned captures and trial 01 cache.
 """
 
 import gc
-from pathlib import Path
 
 import joblib
 import numpy as np

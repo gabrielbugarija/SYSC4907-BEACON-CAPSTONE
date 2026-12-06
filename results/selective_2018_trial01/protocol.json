@@ -1,0 +1,18 @@
+{
+  "baseline": "models\\cicids2018_development_20261120T162758070777Z\\balanced_random_forest.joblib",
+  "baseline_sha256": "aba5f969d8a8fe299518ade861eb76be9f0e81fab7f07fb8ed36f329d1173d89",
+  "script_sha256": "4b370b56daa211227a29103700753b6327b0ffbcbf987cded4a6dc8dad0de888",
+  "sklearn": "1.9.1",
+  "python": "3.13.1",
+  "forest": "200 trees, balanced weights, seed 42, 4 workers",
+  "primary": "fixed threshold 0.5, same retained development flows for both models",
+  "secondary": "baseline saved cutoff, candidate <=1% 2018 development FPR",
+  "caps_per_2017_capture": {
+    "benign": 2000,
+    "port_scan": 12000
+  },
+  "use_all": [
+    "ftp_brute_force",
+    "dos_slowhttptest"
+  ]
+}

@@ -1,0 +1,20 @@
+0 verbose cli C:\Program Files\nodejs\node.exe C:\Users\Gabri\AppData\Roaming\npm\node_modules\npm\bin\npm-cli.js
+1 info using npm@11.11.0
+2 info using node@v22.14.0
+3 silly config load:file:C:\Users\Gabri\AppData\Roaming\npm\node_modules\npm\npmrc
+4 silly config load:file:C:\Users\Gabri\Documents\SYSC4907-BEACON-CAPSTONE\examples\traffic-demo\runs\main-middleware\middleware\node\.npmrc
+5 silly config load:file:C:\Users\Gabri\.npmrc
+6 silly config load:file:C:\Users\Gabri\AppData\Roaming\npm\etc\npmrc
+7 verbose title npm pack
+8 verbose argv "pack" "--dry-run" "--json" "--cache" "../../../../npm-cache"
+9 verbose logfile logs-max:10 dir:C:\Users\Gabri\Documents\SYSC4907-BEACON-CAPSTONE\examples\traffic-demo\npm-cache\_logs\2026-12-06T23_45_22_059Z-
+10 verbose logfile C:\Users\Gabri\Documents\SYSC4907-BEACON-CAPSTONE\examples\traffic-demo\npm-cache\_logs\2026-12-06T23_45_22_059Z-debug-0.log
+11 silly logfile done cleaning log files
+12 http fetch GET https://registry.npmjs.org/npm attempt 1 failed with ENOTFOUND
+13 silly packumentCache heap:4345298944 maxSize:1086324736 maxEntrySize:543162368
+14 verbose cwd C:\Users\Gabri\Documents\SYSC4907-BEACON-CAPSTONE\examples\traffic-demo\runs\main-middleware\middleware\node
+15 verbose os Windows_NT 10.0.26300
+16 verbose node v22.14.0
+17 verbose npm  v11.11.0
+18 verbose exit 0
+19 info ok
