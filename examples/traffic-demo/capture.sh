@@ -12,8 +12,16 @@ if [ -x .capture-tools/usr/bin/tcpdump ]; then
   export LD_LIBRARY_PATH="$PWD/.capture-tools/usr/lib/x86_64-linux-gnu"
 fi
 filter='ip and tcp port 43127'
-if [ "${2:-}" = "--scenarios" ]; then filter='ip and tcp and host 127.0.0.1'; fi
-LC_ALL=C "$dump_bin" -Z root -U -n -i lo -s 0 -w "$run/http.pcap" "$filter" 2>"$run/capture.log" &
+output="$run/http.pcap"
+case "${2:-}" in
+  --scenarios) filter='ip and tcp and host 127.0.0.1' ;;
+  --stream-scenarios)
+    filter='ip and tcp and host 127.0.0.1'
+    output=-
+    set -- "$run" --scenarios
+    ;;
+esac
+LC_ALL=C "$dump_bin" -Z root -U -n -i lo -s 0 -w "$output" "$filter" 2>"$run/capture.log" &
 capture=$!
 trap 'kill -INT "$capture" 2>/dev/null || true; wait "$capture" || true' EXIT
 for i in $(seq 1 100); do

@@ -1,7 +1,10 @@
 import http from 'node:http';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
 import assert from 'node:assert/strict';
+import { dashboardFeed } from './dashboard-feed.mjs';
+import { scoreCapture } from '@beacon/flow-monitor';
 
 const files = new Map([
   ['/', ['index.html', 'text/html']],
@@ -18,11 +21,26 @@ const webControls = [
   {path:'/api/search?q=4%20%3C%205%20%3E%202'},
   {path:'/api/session', status:401, headers:{Authorization:'Basic ' + Buffer.from('demo:incorrect').toString('base64')}},
 ];
-const port = 43127;
+const fileIndex = process.argv.indexOf('--capture-file');
+const useStdin = process.argv.includes('--capture-stdin');
+if (fileIndex >= 0 && (!process.argv[fileIndex + 1] || useStdin)) {
+  throw Error('Specify one PCAP input with --capture-file PATH or --capture-stdin');
+}
+const live = (fileIndex >= 0 || useStdin) ? dashboardFeed() : null;
+const port = Number(process.env.BEACON_DEMO_PORT ?? 43127);
 const server = http.createServer(async (req, res) => {
   try {
     if (req.method !== 'GET') { res.writeHead(405).end(); return; }
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/api/capture') {
+      res.writeHead(200, {'Content-Type':'application/json','Cache-Control':'no-store'})
+        .end(JSON.stringify(live?.state ?? {mode:'saved'}));
+      return;
+    }
+    if (live && url.pathname === '/api/events') {
+      live.subscribe(res);
+      return;
+    }
     if (url.pathname === '/api/search') {
       const query = url.searchParams.get('q') ?? '';
       const matches = ['Reilly', "O'Reilly", 'temperature'].filter(item => item === query);
@@ -50,6 +68,25 @@ const server = http.createServer(async (req, res) => {
 });
 server.listen(port, '127.0.0.1');
 await once(server, 'listening');
+if (live) {
+  const controller = new AbortController();
+  function stop() {
+    controller.abort();
+    server.close();
+    server.closeAllConnections();
+  }
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+  const input = useStdin ? process.stdin : createReadStream(process.argv[fileIndex + 1]);
+  (async () => {
+    try {
+      for await (const event of scoreCapture(input, {signal:controller.signal})) live.accept(event);
+      live.finish();
+    } catch (err) {
+      if (!controller.signal.aborted) { console.error(err); live.finish(err); }
+    }
+  })();
+}
 
 if (process.argv.includes('--scenarios')) {
   try {
@@ -72,5 +109,5 @@ if (process.argv.includes('--scenarios')) {
       console.log(JSON.stringify({path, clientPort, bytes, status:res.statusCode}));
     }
   } finally { server.close(); }
-} else console.log('BEACON demo at http://127.0.0.1:' + port);
+} else console.log('BEACON demo at http://127.0.0.1:' + server.address().port);
 

@@ -2,7 +2,7 @@
 
 BEACON is the flow-based network intrusion detector for the SYSC 4907 SentinelAI capstone. Give it a **completed CICFlowMeter flow** and it returns an attack score and an alert decision. The repository includes the scoring package, the experiments that produced the model, and the fixtures used to verify host integrations.
 
-A Python backend can call the scorer directly. A Node.js backend can keep a Python worker open and exchange one JSON record per line. Both use the same model and decision policy. Live traffic collection, gRPC forwarding, the broker, and downstream agents are planned parts of the system. The architecture diagrams describe that wider design. [System diagrams](diagrams/)
+A Python backend can call the scorer directly. A Node.js backend can import `scoreCapture` and feed it a live packet-capture stream. The adapter measures IPv4/TCP flows and scores them through the same Python worker and decision policy. The React demo displays decisions as connections finish. [Live Node integration](examples/traffic-demo/) · [System diagrams](diagrams/)
 
 ## Install the scorer
 

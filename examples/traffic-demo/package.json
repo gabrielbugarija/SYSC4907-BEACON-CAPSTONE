@@ -1,13 +1,16 @@
 {
-  "name": "traffic-demo",
+  "name": "@beacon/flow-monitor",
   "version": "1.0.0",
+  "exports": "./live.mjs",
+  "files": ["live.mjs", "packet_stream.py", "cic2017_tcp.py", "monitor.mjs"],
   "scripts": {
     "test": "node run.mjs",
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "test:live": "node verify-live.mjs"
   },
   "license": "ISC",
   "type": "commonjs",
-  "dependencies": {
+  "devDependencies": {
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },

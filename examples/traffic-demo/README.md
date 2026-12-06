@@ -1,5 +1,33 @@
 # BEACON local HTTP traffic demo
 
+## Import the monitor in a Node host
+
+Install the trusted BEACON scorer and Scapy in a Python 3.11+ environment. Point `BEACON_PYTHON` at that interpreter. In a separate Node project, run `npm install /path/to/BEACON/examples/traffic-demo` to install the local adapter. Start one consumer per capture stream when the host starts.
+
+```js
+import { scoreCapture } from '@beacon/flow-monitor';
+
+// Supply a Node Readable carrying binary PCAP bytes from your interface collector.
+for await (const event of scoreCapture(process.stdin)) {
+  if (event.reason) console.warn('Unscored flow', event);
+  else console.log(event.source, event.destination, event.score, event.flagged);
+}
+```
+
+Each decision includes ports, timestamps in microseconds, packet count, termination and the frozen model score. Supply an `AbortSignal` as `{signal}` to stop a session. Each consumer owns one extractor and one persistent scorer. A capture collector needs visibility of the interface serving the app.
+
+From this checkout, install the demo dependencies with `npm ci`. Run `npm run test:live` to capture 48 ordinary app and socket connections in a private namespace and verify the host reports each decision while the input stream is still open. The test saves the capture, request log and matched report in a new `runs/live-*` directory.
+
+To watch another capture on Linux, pipe binary PCAP output from the collector into the demo. For example, to observe an application on loopback port 3000, run the following and open [the dashboard](http://127.0.0.1:43127).
+
+```sh
+tcpdump -U -s 0 -i lo -w - 'ip and tcp port 3000' | node server.mjs --capture-stdin
+```
+
+For a saved capture, run `node server.mjs --capture-file PATH` to use the dashboard or `node monitor.mjs PATH` for one JSON record per line. The dashboard keeps the latest 50 records and session-wide totals. The monitor follows unfragmented IPv4/TCP and emits a decision on reset, completed close, or 120 seconds of inactivity after an observed opening SYN. Capture boundaries, incomplete reused connections and the shared 65,536-segment budget can produce explicit unscored records. Other protocols and IP fragments are outside coverage.
+
+## Local HTTP regression
+
 From this directory, run `npm test` to generate traffic and score it. Run `npm start` and open [the React dashboard](http://127.0.0.1:43127) to inspect the latest successful run. Refresh results after running another test.
 
 The test launches the same Node app in a temporary Linux network namespace. A Node client fetches the HTML, JavaScript assets, health endpoint and results endpoint over six separate loopback TCP connections. tcpdump captures the demo port. The exporter matches each successful response to its captured connection by client port, checks for the opening SYN followed by a reset or a FIN in each direction, and converts the packets into flow features. Node sends the six records to one installed Python BEACON worker and validates its replies. Each run retains the pcap, capture log, requests, feature records and decisions under `runs/`.
@@ -22,5 +50,5 @@ This checkout has the dependencies prepared. For a fresh checkout:
 2. Run `npm ci` here. Install the exporter separately with `python -m pip install --target ../../.venv/demo-exporter cicflowmeter==0.5.0` from this directory.
 3. On Windows use WSL with the distribution named Ubuntu-24.04. Ubuntu needs Linux Node.js 22, tcpdump, iproute2 and util-linux. Native Linux uses the same tools. The capture requires permission to create an unprivileged user and network namespace. The runner also recognizes the project-local Linux Node and tcpdump installations prepared on this machine.
 
-Both capture modes use the same IPv4/TCP feature calculator. It measures TCP payload and TCP header bytes separately, computes timing in microseconds, and follows the original CIC-IDS2017 CSV conventions for sample deviations, first-packet flag encoding, window sizes and numeric precision. Those conventions matter when scoring with a model fitted on the published columns. Packet-to-feature parity has been checked on the matched Thursday web-attack segments. Dashboard visits outside the capture run are ordinary local requests and do not update the report.
+Both capture modes use the same IPv4/TCP feature calculator. It measures TCP payload and TCP header bytes separately, computes timing in microseconds, and follows the original CIC-IDS2017 CSV conventions for sample deviations, first-packet flag encoding, window sizes and numeric precision. Packet-to-feature parity has been checked on the matched Thursday web-attack segments. In saved-run mode, the dashboard reads the latest report each time you refresh.
 
