@@ -54,10 +54,15 @@ stop the app. Next time, only the `cd` line and the last line are needed.
    ```bash
    sudo apt update && sudo apt install -y python3-venv
    ```
-3. From the repo folder on Windows (PowerShell), copy the app to the target:
+3. From the repo folder on Windows (PowerShell), copy the app's three files to
+   the target. Don't use `scp -r` on the folder: that would also copy your
+   Windows `.venv`, which doesn't work on Ubuntu.
    ```powershell
-   scp -r lab/mock_app beacon@192.168.56.10:~/
+   ssh beacon@192.168.56.10 "mkdir -p ~/mock_app"
+   scp lab/mock_app/app.py lab/mock_app/requirements.txt lab/mock_app/README.md beacon@192.168.56.10:~/mock_app/
    ```
+   Keep the `:~/mock_app/` at the end. Without the `:`, scp copies to a local
+   folder on Windows instead of the VM.
 4. On the target (or over `ssh beacon@192.168.56.10`):
    ```bash
    cd ~/mock_app
