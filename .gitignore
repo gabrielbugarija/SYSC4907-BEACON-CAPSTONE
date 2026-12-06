@@ -34,3 +34,8 @@ src/__pycache__/
 # Local experiment outputs and benchmark measurements
 /results/
 /Reports/cicids2018_audit/
+
+# Lab mock app runtime state (fresh database and request log per run)
+/lab/mock_app/data/
+/lab/mock_app/logs/
+/lab/mock_app/.venv/
