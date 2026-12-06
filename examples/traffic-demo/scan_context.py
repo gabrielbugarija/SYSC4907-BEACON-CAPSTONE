@@ -57,7 +57,9 @@ def scan_score(peers, saw_syn_ack):
     if peers is None:
         return None
     total, service = peers
-    if total < 2:
+    # Attribute a horizontal scan to this connection only when its service repeats
+    # across destinations. A busy source can open unrelated connections as well.
+    if total < 2 or service < 2:
         return 0.0
     model = fitted_model()
     across_hosts, by_service, handshake = model["coefficients"]

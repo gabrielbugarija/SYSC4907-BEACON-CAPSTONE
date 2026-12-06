@@ -14,6 +14,7 @@ class ContextTests(unittest.TestCase):
     def test_packaged_model_handles_unknown_single_peer_and_responder(self):
         self.assertIsNone(scan_score(None, False))
         self.assertEqual(scan_score((1, 1), False), 0.0)
+        self.assertEqual(scan_score((16, 1), False), 0.0)
         self.assertGreater(scan_score((16, 4), False), 0.5)
         self.assertLess(scan_score((16, 4), True), 0.5)
 
