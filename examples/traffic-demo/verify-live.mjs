@@ -12,7 +12,8 @@ process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 await mkdir('runs', {recursive:true});
 const run = (await mkdtemp('runs/live-')).replaceAll('\\', '/');
 const lifetime = AbortSignal.timeout(180_000);
-const host = spawn(process.execPath, ['server.mjs', '--capture-stdin'], {
+const scoped = process.argv.includes('--horizontal-scan');
+const host = spawn(process.execPath, ['server.mjs', '--capture-stdin', ...(scoped ? ['--horizontal-scan'] : [])], {
   env:{...process.env, BEACON_DEMO_PORT:'0'}, stdio:['pipe', 'pipe', 'inherit'],
   windowsHide:true, signal:lifetime,
 });
@@ -66,10 +67,13 @@ try {
     return {...request, ...row};
   });
   assert.equal(state.flagged, report.filter(row => row.flagged).length);
+  assert.equal(state.scanContextFlagged, 0, 'All controls use a single loopback destination');
+  assert.equal(state.alerted, scoped ? 0 : state.flagged);
   await writeFile(run + '/report.json', JSON.stringify(report, null, 2));
   host.stdin.end();
   while ((await snapshot()).status !== 'finished') await pause(100, undefined, {signal:lifetime});
-  console.log(state.scored + ' scored before EOF, ' + state.flagged + ' benign controls flagged. ' + run);
+  console.log(state.scored + ' scored before EOF, ' + state.flagged + ' flow model flags, ' +
+    state.alerted + ' alerts in ' + state.scope + ' scope. ' + run);
 } finally {
   if (capture && capture.exitCode === null) capture.kill();
   host.stdin.end();

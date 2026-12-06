@@ -1,0 +1,30 @@
+{
+  "features": [
+    "log2(distinct IPv4 destinations per source)",
+    "log2(distinct IPv4 destinations per source and destination port)",
+    "observed responder SYN+ACK"
+  ],
+  "windowSeconds": 60,
+  "maxHosts": 16,
+  "minimumDistinctHosts": 2,
+  "intercept": -0.8348390889980776,
+  "coefficients": [
+    2.425858390030426,
+    -2.2106165149735433,
+    -8.044645165544964
+  ],
+  "development": {
+    "CTU-IoT-Malware-Capture-3-1": {
+      "benign": 2573,
+      "horizontalScan": 134474
+    },
+    "CTU-IoT-Malware-Capture-8-1": {
+      "benign": 0,
+      "horizontalScan": 0
+    },
+    "CTU-Honeypot-Capture-4-1": {
+      "benign": 49,
+      "horizontalScan": 0
+    }
+  }
+}

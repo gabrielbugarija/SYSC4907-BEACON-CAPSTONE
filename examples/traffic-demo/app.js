@@ -46,17 +46,20 @@ function App() {
     return () => { active = false; feed?.close(); };
   }, []);
   if (live) {
-    return h(React.Fragment, null, h('h1', null, 'Network traffic'),
+    return h(React.Fragment, null, h('h1', null, live.scope === 'horizontal-scan' ? 'Horizontal scan detection' : 'Network traffic'),
       h('p', {'aria-live':'polite'}, 'Capture ' + live.status + ' · ' + live.scored +
-        ' scored · ' + live.flagged + ' flagged · ' + live.unscored + ' unscored'),
+        ' flow scores · ' + live.alerted + ' alerts · ' + live.flagged + ' flow model flags · ' +
+        live.scanContextFlagged + ' scan model flags · ' + live.unscored + ' missing flow scores'),
       live.error && h('p', {role:'alert'}, live.error),
       message.startsWith('Reconnecting') && h('p', null, message),
       h('h2', null, 'Latest flows'),
-      h(Results, {headers:['Source','Destination','Packets','Score','Decision'],
-        rows:live.rows.map(r => ({key:r.id, flagged:r.flagged, cells:[
+      h(Results, {headers:['Source','Destination','Packets','Flow score','Flow decision','Scan score','Alert'],
+        rows:live.rows.map(r => ({key:r.id, flagged:r.alerted, cells:[
           r.source + ':' + r.sourcePort, r.destination + ':' + r.destinationPort,
           r.packets, r.score?.toFixed(4) ?? '—', r.reason ? 'Unscored · ' + r.reason :
             (r.flagged ? 'Flagged' : 'Unflagged'),
+          r.scanScore?.toFixed(4) ?? '—',
+          r.alerted === null ? 'Undetermined' : r.alerted ? 'Yes' : 'No',
         ]}))}));
   }
   return h(React.Fragment, null, h('h1', null, 'Local traffic capture'),

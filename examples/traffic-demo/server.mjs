@@ -26,7 +26,8 @@ const useStdin = process.argv.includes('--capture-stdin');
 if (fileIndex >= 0 && (!process.argv[fileIndex + 1] || useStdin)) {
   throw Error('Specify one PCAP input with --capture-file PATH or --capture-stdin');
 }
-const live = (fileIndex >= 0 || useStdin) ? dashboardFeed() : null;
+const scope = process.argv.includes('--horizontal-scan') ? 'horizontal-scan' : 'all';
+const live = (fileIndex >= 0 || useStdin) ? dashboardFeed(scope) : null;
 const port = Number(process.env.BEACON_DEMO_PORT ?? 43127);
 const server = http.createServer(async (req, res) => {
   try {
@@ -80,7 +81,7 @@ if (live) {
   const input = useStdin ? process.stdin : createReadStream(process.argv[fileIndex + 1]);
   (async () => {
     try {
-      for await (const event of scoreCapture(input, {signal:controller.signal})) live.accept(event);
+      for await (const event of scoreCapture(input, {signal:controller.signal, scope})) live.accept(event);
       live.finish();
     } catch (err) {
       if (!controller.signal.aborted) { console.error(err); live.finish(err); }

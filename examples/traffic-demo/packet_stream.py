@@ -10,6 +10,7 @@ from time import monotonic
 from scapy.all import IP, TCP, PcapReader
 
 from cic2017_tcp import Segment, statistics_for_segments
+from scan_context import HostFanout, scan_score
 
 
 @dataclass
@@ -19,14 +20,18 @@ class Conversation:
     opening_seq: int | None
     segments: list = field(default_factory=list)
     fins: dict = field(default_factory=dict)
+    scan_peers: tuple | None = None
+    saw_syn_ack: bool = False
 
     def finish(self, termination, reason=None):
         source, sport = self.source
         destination, dport = self.destination
+        scan = scan_score(self.scan_peers, self.saw_syn_ack)
         fields = dict(source=source, sourcePort=sport, destination=destination,
                       destinationPort=dport, startUs=self.segments[0].time_us,
                       endUs=self.segments[-1].time_us, packets=len(self.segments),
-                      termination=termination)
+                      termination=termination, scanScore=scan,
+                      scanContextFlagged=scan is not None and scan >= 0.5)
         if self.opening_seq is None:
             reason = "missing opening SYN"
         if reason:
@@ -40,6 +45,7 @@ class FlowTable:
         self.idle_us = idle_us
         self.budget = segment_budget
         self.segments = 0
+        self.scan_history = HostFanout()
 
     def remove(self, key, termination, reason=None):
         flow = self.active.pop(key)
@@ -71,7 +77,13 @@ class FlowTable:
         if key not in self.active:
             self.active[key] = Conversation(source, dest, tcp.seq if opening else None)
         flow = self.active[key]
+        if opening:
+            features = self.scan_history.features(now, ip.src, ip.dst, tcp.dport)
+            if not flow.segments:
+                flow.scan_peers = features
         forward = source == flow.source
+        if not forward and tcp.flags.S and tcp.flags.A:
+            flow.saw_syn_ack = True
         header = 4 * tcp.dataofs
         payload = ip.len - 4 * ip.ihl - header
         flow.segments.append(Segment(now, forward, payload, header, int(tcp.flags), tcp.window))

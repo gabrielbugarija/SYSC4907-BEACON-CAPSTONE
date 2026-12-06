@@ -36,14 +36,19 @@ function startPython(args, options, controller, env) {
 }
 
 async function* score(records, options, controller) {
+  const scanOnly = options.scope === 'horizontal-scan';
+  if (options.scope !== undefined && options.scope !== 'all' && !scanOnly) {
+    throw new Error('Unknown detection scope: ' + options.scope);
+  }
   const {child, lines, closed, stop} = startPython(['-I', '-m', 'beacon'], options, controller, process.env);
   const replies = lines[Symbol.asyncIterator]();
   try {
     for await (const record of records) {
       controller.signal.throwIfAborted();
       const {flow, ...metadata} = record;
+      const scanAlert = Number.isFinite(metadata.scanScore) ? metadata.scanContextFlagged : null;
       if (metadata.reason && !flow) {
-        yield metadata;
+        yield {...metadata, alerted:scanOnly ? scanAlert : scanAlert || null};
         continue;
       }
       if (!flow || typeof flow !== 'object') throw new Error('Expected a flow record');
@@ -55,7 +60,8 @@ async function* score(records, options, controller) {
       if (decision.error) throw new Error(decision.error);
       if (!Number.isFinite(decision.score) || decision.score < 0 || decision.score > 1
           || typeof decision.flagged !== 'boolean') throw new Error('Invalid BEACON decision');
-      yield {...metadata, score:decision.score, flagged:decision.flagged};
+      yield {...metadata, score:decision.score, flagged:decision.flagged,
+        alerted:scanOnly ? scanAlert : decision.flagged || scanAlert === true};
     }
     child.stdin.end();
     await closed;

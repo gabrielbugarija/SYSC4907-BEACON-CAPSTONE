@@ -2,7 +2,7 @@
   "name": "@beacon/flow-monitor",
   "version": "1.0.0",
   "exports": "./live.mjs",
-  "files": ["live.mjs", "packet_stream.py", "cic2017_tcp.py", "monitor.mjs"],
+  "files": ["live.mjs", "packet_stream.py", "cic2017_tcp.py", "scan_context.py", "scan_model.json", "monitor.mjs"],
   "scripts": {
     "test": "node run.mjs",
     "start": "node server.mjs",

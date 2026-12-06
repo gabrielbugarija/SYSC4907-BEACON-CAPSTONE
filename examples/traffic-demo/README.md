@@ -9,12 +9,17 @@ import { scoreCapture } from '@beacon/flow-monitor';
 
 // Supply a Node Readable carrying binary PCAP bytes from your interface collector.
 for await (const event of scoreCapture(process.stdin)) {
-  if (event.reason) console.warn('Unscored flow', event);
-  else console.log(event.source, event.destination, event.score, event.flagged);
+  if (event.alerted) console.warn('Network alert', event);
+  else if (event.reason) console.info('Unscored flow', event);
+  else console.log(event.source, event.destination, event.score);
 }
 ```
 
 Each decision includes ports, timestamps in microseconds, packet count, termination and the frozen model score. Supply an `AbortSignal` as `{signal}` to stop a session. Each consumer owns one extractor and one persistent scorer. A capture collector needs visibility of the interface serving the app.
+
+`score` and `flagged` come from the trial02 flow model. The horizontal scan classifier returns `scanScore` and `scanContextFlagged`. It uses the number of distinct destinations the source has contacted in the last 60 seconds, the number on the same service, and whether the responder sent a SYN+ACK. It needs a sensor that can see one source contacting multiple destinations. It returns zero for a single observed destination. Both scores are detector outputs, and the scan score uses balanced training classes.
+
+By default, `alerted` is true if either model raises an alert. For the horizontal-scan demo, pass `{scope: 'horizontal-scan'}` to `scoreCapture` or add `--horizontal-scan` to the dashboard or monitor command. This sets `alerted` from the scan model alone and keeps the broad flow score visible for comparison. A null alert means the selected detector lacked an input. The scan classifier can evaluate a connection with an opening SYN even when the broad model has insufficient coverage. Capture truncation can hide a SYN+ACK the classifier would otherwise observe.
 
 From this checkout, install the demo dependencies with `npm ci`. Run `npm run test:live` to capture 48 ordinary app and socket connections in a private namespace and verify the host reports each decision while the input stream is still open. The test saves the capture, request log and matched report in a new `runs/live-*` directory.
 

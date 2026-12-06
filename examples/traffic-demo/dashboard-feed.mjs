@@ -1,7 +1,8 @@
 // Keep totals for the session and a bounded history for browser clients.
-export function dashboardFeed() {
+export function dashboardFeed(scope) {
   const clients = new Set();
-  const state = {mode:'live', status:'reading', scored:0, flagged:0, unscored:0, rows:[]};
+  const state = {mode:'live', scope, status:'reading', scored:0, flagged:0, unscored:0,
+    alerted:0, scanContextFlagged:0, rows:[]};
   let timer;
   const pending = new Set();
   function send(client) {
@@ -22,6 +23,8 @@ export function dashboardFeed() {
   return {
     state,
     accept(event) {
+      if (event.alerted) state.alerted++;
+      if (event.scanContextFlagged) state.scanContextFlagged++;
       if (event.reason) state.unscored++;
       else {
         state.scored++;
