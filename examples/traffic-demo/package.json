@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node run.mjs",
     "start": "node server.mjs",
+    "demo:scan": "node server.mjs --horizontal-scan --capture-file runs/independent-iot23/CTU-IoT-Malware-Capture-9-1/window.pcap",
     "test:live": "node verify-live.mjs"
   },
   "license": "ISC",

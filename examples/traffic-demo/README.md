@@ -1,5 +1,7 @@
 # BEACON local HTTP traffic demo
 
+The horizontal scan demo includes a trained scan model, a held-out packet capture walkthrough, and a ledger of the flows it flags and misses. [Run the scan demo](SCAN-DEMO.md)
+
 ## Import the monitor in a Node host
 
 Install the trusted BEACON scorer and Scapy in a Python 3.11+ environment. Point `BEACON_PYTHON` at that interpreter. In a separate Node project, run `npm install /path/to/BEACON/examples/traffic-demo` to install the local adapter. Start one consumer per capture stream when the host starts.

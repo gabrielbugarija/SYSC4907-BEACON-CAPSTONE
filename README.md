@@ -4,6 +4,8 @@ BEACON is the flow-based network intrusion detector for the SYSC 4907 SentinelAI
 
 A Python backend can call the scorer directly. A Node.js backend can import `scoreCapture` and feed it a live packet-capture stream. The adapter measures IPv4/TCP flows and scores them through the same Python worker and decision policy. The React demo displays decisions as connections finish. [Live Node integration](examples/traffic-demo/) · [System diagrams](diagrams/)
 
+For a demo focused on horizontal scans, the Node adapter also includes a trained classifier that uses traffic across connections. It flagged 1,955 of 1,970 labeled scan records in a held-out IoT-23 window. The evaluation reports missed scans, benign alerts and coverage separately. [Run the demo and inspect the evidence](examples/traffic-demo/SCAN-DEMO.md)
+
 ## Install the scorer
 
 Download or copy the team's BEACON release wheel and install it in your backend's Python environment.
