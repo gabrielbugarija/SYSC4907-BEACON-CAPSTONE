@@ -76,7 +76,7 @@ The table compares both models on the same retained development flows at their r
 | CIC-IDS2017 | 2.06% | 98.16% | 3.30% | 1.20% |
 | CSE-CIC-IDS2018 | 96.34% | 96.34% | 1.00% | 1.00% |
 
-The augmentation targeted gaps observed during development. Independent evaluation on fresh labeled traffic is still open. The separate capture-day experiments measure transfer across days and attack families. [2017 capture-day results](results/cicids2017/README.md) · [2018 capture-day results](results/cicids2018/README.md)
+In an independent IPv4/TCP sample the frozen model flagged 0 of 65 scored horizontal scan records, 0 of 70 scored bot command-and-control records and 7 of 142 scored benign records. The report includes coverage, capture provenance and the DDoS excerpt. [Independent packet evaluation](examples/traffic-demo/INDEPENDENT.md) · [2017 capture-day results](results/cicids2017/README.md) · [2018 capture-day results](results/cicids2018/README.md)
 
 ## Repository map
 
