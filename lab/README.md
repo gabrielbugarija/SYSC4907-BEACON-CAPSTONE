@@ -180,21 +180,57 @@ The routine is identical to the baseline except Step 6 is the attack instead of
 > (`man nmap`, kali.org/tools, the project sites) or your supervisor/TA.**
 > Target only `192.168.56.10`, and run one attack type per recording.
 
+> **Start tcpdump before launching the attack**, and stop it a few seconds
+> after. Connections already in flight when the capture starts have no opening
+> SYN on tape and are dropped as "missing opening SYN" — never scored. See
+> [Finding B](#finding-b--start-tcpdump-before-the-attack-or-lose-half-the-flows).
+
 ### Attack reference
 
 Fill in the two blank columns as you run each attack — the exact command you
 used and a short example request for a future demo.
 
-| Attack | Tool on Kali | Example command *(fill in)* | Example attack request *(fill in)* | Expected flow-level detection |
-|---|---|-----------------------------|---|---|
-| Port scan | `nmap` | nmap 192.168.56.10          |{"ts": "2026-12-06T18:55:40.656+00:00", "src_ip": "127.0.0.1", "src_port": 61794, "method": "GET", "path": "/health", "query": "", "status": 200, "bytes": 16, "duration_ms": 0.11, "user_agent": "curl/8.7.1"} | Good — many tiny probe flows stand out |
-| Brute force | `hydra` (login page) |                             | | Good — bursts of near-identical login flows |
-| SQL injection | `sqlmap` (search box) |                             | | Poor — hides inside normal HTTP flows |
-| Web scan / XSS | `nikto` or hand-made payloads |                             | | Poor — looks like ordinary requests |
-| DoS | `hping3` or `slowhttptest` |                             | | Good — flood or long silent flows stand out |
+| Attack | Tool on Kali | Example command *(fill in)*                                                                                                                                       | Example attack request *(fill in)* | Expected flow-level detection |
+|---|---|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|---|---|
+| Port scan | `nmap` | nmap 192.168.56.10                                                                                                                                                |No app-log entry — nmap probes don't complete an HTTP request; visible only as probe flows in the pcap | Good — many tiny probe flows stand out |
+| Brute force | `hydra` (login page) | hydra -l admin -P /usr/share/wordlists/rockyou.txt -s 8080 192.168.56.10 \ http-post-form "/login:username=^USER^&password=^PASS^:F=Invalid username or password" |{"ts": "2026-12-07T21:09:12.061+00:00", "src_ip": "192.168.56.20", "src_port": 45388, "method": "POST", "path": "/login", "query": "", "status": 401, "bytes": 868, "duration_ms": 5.07, "user_agent": "Mozilla/5.0 (Hydra)"}| **Missed** by the release model — see [Finding A](#finding-a--the-release-model-misses-http-brute-force) |
+| SQL injection | `sqlmap` (search box) |                                                                                                                                                                   | | Poor — hides inside normal HTTP flows |
+| Web scan / XSS | `nikto` or hand-made payloads |                                                                                                                                                                   | | Poor — looks like ordinary requests |
+| DoS | `hping3` or `slowhttptest` |                                                                                                                                                                   | | Good — flood or long silent flows stand out |
 
 *(Example request column: paste a representative request, e.g. a crafted URL or
 form body, so the attack can be re-demonstrated by hand later.)*
+
+### Brute force (hydra) setup
+
+`rockyou.txt` ships **gzipped** on Kali — the plaintext list hydra needs does
+not exist until you extract it once:
+```bash
+ls -l /usr/share/wordlists/rockyou.txt.gz             # confirm the .gz is there
+sudo gunzip -k /usr/share/wordlists/rockyou.txt.gz    # -k keeps the .gz too
+```
+If the `.gz` is missing, install it first: `sudo apt install -y wordlists`.
+
+The validated command for this lab's `/login`. The `F=` failure string must
+match the app's 401 body **exactly** — hydra treats any response *without* it as
+a successful login:
+```bash
+hydra -f -l admin -P /usr/share/wordlists/rockyou.txt -s 8080 192.168.56.10 \
+  http-post-form "/login:username=^USER^&password=^PASS^:F=Invalid username or password"
+```
+`-f` stops at the first valid password (`admin` / `password123`). **Without
+`-f`, hydra keeps running the whole 14M-line list even after it cracks the
+account** — that is why an un-flagged run against full rockyou never seems to
+finish. Stopping it early is fine: the goal is to generate login traffic, not to
+crack the account, and a partial run is still a valid capture.
+
+For a short, fully-scored capture (recommended for a clean writeup), use a tiny
+wordlist that finishes in seconds instead:
+```bash
+printf 'wrong1\nwrong2\nletmein\nadmin\npassword123\n' > ~/pw.txt
+hydra -f -l admin -P ~/pw.txt -s 8080 192.168.56.10 \
+  http-post-form "/login:username=^USER^&password=^PASS^:F=Invalid username or password"
+```
 
 ### Ground truth and labels
 
@@ -268,10 +304,68 @@ monitor and dashboard.
   (The team's [independent evaluation](../examples/traffic-demo/INDEPENDENT.md)
   saw ~5% false alarms and missed attacks on outside captures.)
 - **Some attacks are invisible at the flow level.** SQL injection and XSS hide
-  inside normal HTTP. Scans, brute force and floods stand out much more.
+  inside normal HTTP. Scans and floods stand out much more. Brute force was
+  *expected* to stand out too, but the release model missed it entirely — see
+  [Finding A](#finding-a--the-release-model-misses-http-brute-force).
 - **Scan type changes coverage.** A connect scan completes handshakes (every
   probe scorable); a stealth SYN scan does not (many "not scored"). Note which
   you ran.
+
+## Findings
+
+Confirmed results from actual lab sessions. Add one entry per finding as you run
+each attack.
+
+### Finding A — the release model misses HTTP brute force
+
+Session `bruteforce_01` (`hydra` against `POST /login`, ~11,800 connections)
+produced **zero detections**: 0 of 6,235 scored flows were flagged. The whole
+score distribution sat far below the 0.46 alert threshold:
+
+| min | median | 90th pct | max | threshold |
+|-----|--------|----------|-----|-----------|
+| 0.06 | 0.10 | 0.12 | 0.17 | 0.46 |
+
+The single most suspicious flow in the entire attack (0.17) was not even halfway
+to the line, so this is a *confident* miss, not a borderline one.
+
+**Why.** BEACON scores each flow in isolation from ~77 summary features
+(duration, packet/byte counts, timings, TCP flags). One hydra login attempt — a
+short, well-formed HTTP POST — is statistically indistinguishable from a normal
+login at the flow level. The attack only exists in the **pattern across many
+flows** (hundreds of near-identical POSTs to `/login` in seconds), and per-flow
+scoring cannot see that cross-flow burst. This revises the Phase 4 table's
+prediction that brute force would stand out: at the flow level, it does not.
+
+**Reproduced.** A clean re-run `bruteforce_02` (`hydra -f` against a small
+wordlist, tcpdump started first) gave the same result: 0 of 17 scored login
+flows flagged. Same confident miss on a small, fully-labelled capture.
+
+### Finding B — start tcpdump before the attack, or lose half the flows
+
+In `bruteforce_01`, 5,573 of 11,824 connections (~47%) were dropped as
+**"missing opening SYN"** and never scored:
+
+```
+not scored (see reason): 5589
+  5573  missing opening SYN
+    16  connection incomplete at end of capture
+```
+
+A flow is only scorable if the converter saw the connection's opening SYN.
+Connections already in flight when tcpdump started have no handshake on tape, so
+they cannot be reconstructed — the capture had been started *after* hydra was
+already running.
+
+This is a **capture-procedure issue, not a model result**: the flows that *were*
+scored are still a clean, representative sample, so Finding A holds. To avoid it,
+start tcpdump a few seconds before launching any attack and stop it a few seconds
+after (see the caution in [Phase 4](#one-attack-per-session)). A high not-scored
+count with this reason means the capture missed the start of the traffic.
+
+Starting tcpdump first in `bruteforce_02` cut this loss from ~47% to ~28%
+(7 of 25) — the remainder being the first few hydra connections that still
+beat the capture. Start it a few seconds earlier to close the gap further.
 
 ## Files
 
