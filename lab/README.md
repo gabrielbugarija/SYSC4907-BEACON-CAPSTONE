@@ -124,7 +124,15 @@ session, each scored and labelled.
 ### Before every session: check isolation
 
 Power off both VMs and **restore `phase3-ready`** on each (clean slate). Start
-them, then on Kali confirm the lab is sealed:
+them. The `/health` check below needs the app running, so start it on the
+target first — connect from Windows:
+```powershell
+ssh beacon@192.168.56.10                       # connect to the target
+```
+```bash
+cd ~/mock_app && .venv/bin/python app.py       # start the app before you ping
+```
+Then on Kali confirm the lab is sealed:
 ```bash
 ping -c 2 8.8.8.8                              # must FAIL (no internet)
 curl http://192.168.56.10:8080/health          # must print {"status":"ok"}
@@ -194,7 +202,7 @@ used and a short example request for a future demo.
 |---|---|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|---|---|
 | Port scan | `nmap` | nmap 192.168.56.10                                                                                                                                                |No app-log entry — nmap probes don't complete an HTTP request; visible only as probe flows in the pcap | Good — many tiny probe flows stand out |
 | Brute force | `hydra` (login page) | hydra -l admin -P /usr/share/wordlists/rockyou.txt -s 8080 192.168.56.10 \ http-post-form "/login:username=^USER^&password=^PASS^:F=Invalid username or password" |{"ts": "2026-12-07T21:09:12.061+00:00", "src_ip": "192.168.56.20", "src_port": 45388, "method": "POST", "path": "/login", "query": "", "status": 401, "bytes": 868, "duration_ms": 5.07, "user_agent": "Mozilla/5.0 (Hydra)"}| **Missed** by the release model — see [Finding A](#finding-a--the-release-model-misses-http-brute-force) |
-| SQL injection | `sqlmap` (search box) |                                                                                                                                                                   | | Poor — hides inside normal HTTP flows |
+| SQL injection | `sqlmap` (search box) | sqlmap -u "http://192.168.56.10:8080/search?q=cam" -p q --dbms=sqlite --batch --dump -T users | `GET /search?q=' UNION SELECT username,password,1 FROM users--` (dumps the users table) | **Missed** by the release model — see [Finding C](#finding-c--the-release-model-misses-sql-injection) |
 | Web scan / XSS | `nikto` or hand-made payloads |                                                                                                                                                                   | | Poor — looks like ordinary requests |
 | DoS | `hping3` or `slowhttptest` |                                                                                                                                                                   | | Good — flood or long silent flows stand out |
 
@@ -366,6 +374,30 @@ count with this reason means the capture missed the start of the traffic.
 Starting tcpdump first in `bruteforce_02` cut this loss from ~47% to ~28%
 (7 of 25) — the remainder being the first few hydra connections that still
 beat the capture. Start it a few seconds earlier to close the gap further.
+
+### Finding C — the release model misses SQL injection
+
+Session `sqli_01` (`sqlmap --dump -T users` against `GET /search`, 101
+connections) produced **zero detections**: 0 of 101 scored flows were flagged,
+and tcpdump started first gave a clean capture (all 101 scored, 98 matched to
+the app log). The whole score distribution sat below the 0.46 threshold:
+
+| min | median | 90th pct | max | threshold |
+|-----|--------|----------|-----|-----------|
+| 0.08 | 0.22 | 0.27 | 0.34 | 0.46 |
+
+The most suspicious flow in the attack (0.34) never reached the line, so this
+is a *confident* miss. Scores ran a little higher than brute force (max 0.34 vs
+0.17), but still with comfortable margin.
+
+**Why.** Each sqlmap request is a short, well-formed `GET /search` that differs
+from a normal search only in the `q=` string — a payload the ~77 flow features
+(duration, packet/byte counts, timings, TCP flags) never see. The injection
+lives in the HTTP body, not the flow shape, so per-flow scoring cannot
+distinguish it from ordinary browsing. This confirms the Phase 4 prediction that
+SQL injection hides inside normal HTTP, and matches [Finding A](#finding-a--the-release-model-misses-http-brute-force):
+attacks that are anomalous in *content* rather than *flow shape* are invisible
+to BEACON.
 
 ## Files
 
