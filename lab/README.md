@@ -1,0 +1,284 @@
+# BEACON traffic simulation lab
+
+A hands-on guide to simulating network traffic against the mock app and scoring
+it with BEACON. This expands on [the five-phase plan](../Reports/Traffic-Simulation-Plan.md)
+with the setup and commands used to actually run it.
+
+> **Run everything here only on the isolated host-only lab network.** The attack
+> tools must never touch a school or home network, or any machine you don't own.
+
+## The lab at a glance
+
+```
+  Kali attacker                 Ubuntu target                     Windows host
+  192.168.56.20                 192.168.56.10                     192.168.56.1
+  ┌───────────────┐             ┌────────────────────────┐        ┌──────────────┐
+  │ curl / nmap / │  packets    │ NetShop app (:8080)     │  scp  │ score_pcap.py│
+  │ hydra / ...   │ ──────────► │ tcpdump  → capture.pcap │ ─────►│ BEACON model │
+  └───────────────┘             └────────────────────────┘        └──────────────┘
+```
+
+- **Target** (`beacon-target`, 192.168.56.10): Ubuntu 24.04. Runs the mock app
+  and records traffic with `tcpdump`.
+- **Attacker** (`kali-attacker`, 192.168.56.20): Kali Linux. Generates normal
+  traffic and runs the attack tools.
+- **Host** (Windows, 192.168.56.1): this repo, the Python `.venv` with the
+  BEACON release wheel, and the scoring scripts.
+
+Each VM has two network adapters: **Adapter 1 (NAT)** for internet during setup,
+and **Adapter 2 (host-only)** for the lab network. Attacks run with Adapter 1
+disconnected, so the lab is sealed off.
+
+## Why flows, not packets
+
+BEACON does not read raw packets. It reads **completed flows**: one row of ~77
+numbers summarising one finished TCP conversation (its duration, packet counts,
+byte sizes, timings and TCP flags). The pipeline is:
+
+```
+tcpdump → capture.pcap → packet_stream.py → 77 features → BEACON → score + alert
+```
+
+`packet_stream.py` (in `../examples/traffic-demo/`, written by the team) is the
+converter. `lab/score_pcap.py` runs it, scores each flow with the installed
+model, and matches each flow back to the app's request log.
+
+A flow is only emitted once its connection **finishes** (a FIN or RST) or times
+out. Attacks that never complete a connection (SYN floods, stealth scans)
+produce no scorable flow — those show up as "not scored", and are a finding in
+themselves.
+
+---
+
+## Phase 1: Set up the isolated lab
+
+Two VMs on a VirtualBox host-only network. Done once.
+
+- **Target:** Ubuntu 24.04, user `beacon`, static lab IP 192.168.56.10 on the
+  host-only adapter, SSH enabled.
+- **Attacker:** Kali, static lab IP 192.168.56.20 on the host-only adapter.
+- **Both:** Adapter 1 = NAT, Adapter 2 = host-only (192.168.56.0/24).
+
+**Enable SSH** so you can drive both VMs from Windows PowerShell (paste works):
+```bash
+sudo systemctl enable --now ssh      # run once on each VM
+```
+```powershell
+ssh beacon@192.168.56.10             # target, from Windows
+ssh kali@192.168.56.20               # attacker, from Windows
+```
+
+**Snapshots.** Power off a VM, then VirtualBox → select the VM → menu icon →
+**Snapshots** → **Take**. Keep a `clean-baseline` (fresh install) and a
+`phase3-ready` (tools installed, NAT cable disconnected). Restore with
+Snapshots → select → **Restore**.
+
+---
+
+## Phase 2: The mock vulnerable app
+
+NetShop is a small Flask store with four deliberate holes. See
+[its README](mock_app/README.md) for the endpoints and install steps. In short,
+on the target:
+
+```bash
+cd ~/mock_app
+.venv/bin/python app.py              # serves on 192.168.56.10:8080
+```
+
+Every completed request is logged to `~/mock_app/logs/requests.jsonl` with its
+source IP, port and timestamp. That log is the **ground truth** for matching
+flows back to requests.
+
+---
+
+## Phase 3: Turn traffic into flows
+
+Done once on the host; proven with a smoke test.
+
+**Install the BEACON release model** (the wheel bundles the trial02 model):
+```powershell
+.venv\Scripts\python -m pip install path\to\beacon_flow_scorer-0.2.0-py3-none-any.whl
+.venv\Scripts\python -c "from beacon import Beacon; print(Beacon.load().threshold)"   # 0.460740417928305
+```
+Also install Scapy, which the converter needs:
+```powershell
+.venv\Scripts\python -m pip install "scapy>=2.5,<3"
+```
+
+**Install tcpdump on the target** (Adapter 1 connected for this):
+```bash
+sudo apt update && sudo apt install -y tcpdump
+```
+
+**Smoke test:** record a handful of `curl` requests, convert, score. If
+`score_pcap.py` reports every connection scored and matched, the pipeline works.
+
+---
+
+## Phase 4: Generate and score traffic
+
+This is the core of the experiment: a normal baseline, then one attack per
+session, each scored and labelled.
+
+### Before every session: check isolation
+
+Power off both VMs and **restore `phase3-ready`** on each (clean slate). Start
+them, then on Kali confirm the lab is sealed:
+```bash
+ping -c 2 8.8.8.8                              # must FAIL (no internet)
+curl http://192.168.56.10:8080/health          # must print {"status":"ok"}
+```
+
+### The normal baseline
+
+Measures how often BEACON false-alarms on ordinary use. Run for 20–60 minutes
+for a trustworthy number.
+
+**Target #1** — app with a fresh log:
+```bash
+cd ~/mock_app
+mv logs/requests.jsonl logs/requests-prev.jsonl 2>/dev/null
+.venv/bin/python app.py
+```
+**Target #2** — record:
+```bash
+mkdir -p ~/captures
+sudo tcpdump -i enp0s8 -Z $USER -w ~/captures/normal_01.pcap host 192.168.56.20
+```
+**Kali** — human-paced normal traffic (the script prints its start/finish times):
+```bash
+~/normal_traffic.sh 20                          # 20 minutes
+```
+Copy `normal_traffic.sh` to Kali once with:
+```powershell
+scp lab/normal_traffic.sh beacon@192.168.56.10:~/   # Windows → target
+```
+```bash
+scp beacon@192.168.56.10:normal_traffic.sh ~/ && chmod +x ~/normal_traffic.sh   # target → Kali
+```
+
+Stop tcpdump (Ctrl+C) 10 s after the script prints `Done`, then copy and score
+(see **Scoring** below). The `benign` row's **Rate** is your false-alarm rate.
+
+### One attack per session
+
+Record each attack type in its own session, from a clean `phase3-ready` restore.
+The routine is identical to the baseline except Step 6 is the attack instead of
+`normal_traffic.sh`:
+
+1. Restore `phase3-ready`; start VMs; run the isolation check.
+2. Start the app (Target #1) and tcpdump (Target #2), naming the pcap for the
+   session, e.g. `~/captures/portscan_01.pcap`.
+3. **Kali:** note the start time — `date -u +%Y-%m-%dT%H:%M:%SZ`
+4. **Kali:** run the one attack against `192.168.56.10` only.
+5. **Kali:** note the end time — `date -u +%Y-%m-%dT%H:%M:%SZ`
+6. Stop tcpdump; copy the pcap and request log to the host.
+7. Add the session row to `captures/sessions.csv` and score.
+
+> **Get each attack command from the tool's own documentation
+> (`man nmap`, kali.org/tools, the project sites) or your supervisor/TA.**
+> Target only `192.168.56.10`, and run one attack type per recording.
+
+### Attack reference
+
+Fill in the two blank columns as you run each attack — the exact command you
+used and a short example request for a future demo.
+
+| Attack | Tool on Kali | Example command *(fill in)* | Example attack request *(fill in)* | Expected flow-level detection |
+|---|---|-----------------------------|---|---|
+| Port scan | `nmap` | nmap 192.168.56.10          |{"ts": "2026-12-06T18:55:40.656+00:00", "src_ip": "127.0.0.1", "src_port": 61794, "method": "GET", "path": "/health", "query": "", "status": 200, "bytes": 16, "duration_ms": 0.11, "user_agent": "curl/8.7.1"} | Good — many tiny probe flows stand out |
+| Brute force | `hydra` (login page) |                             | | Good — bursts of near-identical login flows |
+| SQL injection | `sqlmap` (search box) |                             | | Poor — hides inside normal HTTP flows |
+| Web scan / XSS | `nikto` or hand-made payloads |                             | | Poor — looks like ordinary requests |
+| DoS | `hping3` or `slowhttptest` |                             | | Good — flood or long silent flows stand out |
+
+*(Example request column: paste a representative request, e.g. a crafted URL or
+form body, so the attack can be re-demonstrated by hand later.)*
+
+### Ground truth and labels
+
+Every capture is one row in `captures/sessions.csv`:
+
+```
+session,pcap,label,start_utc,end_utc,notes
+normal_01,normal_01.pcap,benign,2026-12-07T02:03:50Z,2026-12-07T02:05:32Z,short baseline
+portscan_01,portscan_01.pcap,portscan,2026-12-07T03:00:05Z,2026-12-07T03:08:02Z,nmap
+```
+
+`score_pcap.py --sessions` uses the time window to label every flow from Kali in
+that window, which is how scans and floods (never in the app log) still get
+labelled. Times come from Kali's `date -u`; the scorer allows 10 s of slack for
+the small clock difference between the VMs.
+
+---
+
+## Scoring
+
+From the repo folder on Windows, for any capture:
+
+```powershell
+.venv\Scripts\python lab\score_pcap.py ^
+    lab\captures\<session>.pcap ^
+    lab\captures\<session>_requests.jsonl ^
+    --sessions lab\captures\sessions.csv
+```
+
+Copy the files off the target first:
+```powershell
+scp beacon@192.168.56.10:captures/<session>.pcap lab/captures/
+scp beacon@192.168.56.10:mock_app/logs/requests.jsonl lab/captures/<session>_requests.jsonl
+```
+
+The script prints a per-session table and writes `<session>_scored.csv` (one row
+per connection: endpoints, timing, packet count, termination, BEACON score,
+flagged, and the matched request). Ignore the `No libpcap provider` and
+`[Parallel ...]` lines. A large capture can take a few minutes — model load
+alone is ~20 s.
+
+How to read the summary:
+- **scored by BEACON** should equal connections found; any shortfall shows a
+  `reason` (truncated capture, no opening SYN, attacks that never complete).
+- **flagged** on a `benign` session = false alarms; on an attack session =
+  detections.
+- **Matched to a request** confirms you can tie flows to the app log (scans and
+  floods match little, which is expected).
+
+---
+
+## Phase 5: Live scoring (later)
+
+Offline scoring (above) is done first because it keeps the pcap for re-runs.
+Live scoring reads the interface directly and alerts seconds after each
+connection ends. It needs Node.js 22 on the target:
+
+```bash
+tcpdump -U -s 0 -i enp0s8 -w - 'tcp' | node ../examples/traffic-demo/monitor.mjs
+```
+
+See [the traffic-demo README](../examples/traffic-demo/README.md) for the live
+monitor and dashboard.
+
+---
+
+## What to expect in the results
+
+- **More false alarms than the CIC experiments.** The model learned other
+  networks; yours looks different. This domain shift is itself a finding.
+  (The team's [independent evaluation](../examples/traffic-demo/INDEPENDENT.md)
+  saw ~5% false alarms and missed attacks on outside captures.)
+- **Some attacks are invisible at the flow level.** SQL injection and XSS hide
+  inside normal HTTP. Scans, brute force and floods stand out much more.
+- **Scan type changes coverage.** A connect scan completes handshakes (every
+  probe scorable); a stealth SYN scan does not (many "not scored"). Note which
+  you ran.
+
+## Files
+
+| File | What it is |
+|---|---|
+| [`mock_app/`](mock_app/) | The NetShop vulnerable app and its request log |
+| `normal_traffic.sh` | Human-paced normal traffic generator, run on Kali |
+| `score_pcap.py` | Convert a pcap to flows, score with BEACON, match to the log |
+| `captures/sessions.csv` | One row per capture: label and time window |
+| `captures/*.pcap`, `*_scored.csv` | Recordings and results (kept out of git) |
