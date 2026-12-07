@@ -74,3 +74,6 @@ Thumbs.db
 /lab/mock_app/data/
 /lab/mock_app/logs/
 /lab/mock_app/.venv/
+
+# Lab packet captures and scored flows stay local
+/lab/captures/
