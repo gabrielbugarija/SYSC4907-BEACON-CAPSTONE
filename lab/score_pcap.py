@@ -4,6 +4,12 @@ Run from the repo folder with the .venv Python (release wheel and Scapy installe
 
     .venv\\Scripts\\python lab\\score_pcap.py lab\\captures\\smoke.pcap lab\\captures\\smoke_requests.jsonl
 
+Add --sessions lab\\captures\\sessions.csv to label each connection with the
+session whose time window contains it. sessions.csv columns:
+    session,pcap,label,start_utc,end_utc,notes
+    normal_01,normal_01.pcap,benign,2026-12-07T02:03:50Z,2026-12-07T02:48:50Z,
+Only rows whose pcap column matches this capture's file name are used.
+
 Steps:
     1. Gabriel's extractor (examples/traffic-demo/packet_stream.py) turns the
        pcap into completed TCP flows with the 77 BEACON features. This is the
@@ -33,8 +39,13 @@ EXTRACTOR = REPO / "examples" / "traffic-demo" / "packet_stream.py"
 # closes the connection, so allow some slack around the flow's time span.
 SLACK_US = 2_000_000
 
+# Session times come from Kali's clock but packets are stamped by the target's,
+# and the two VM clocks can differ by a second or so. Allow this much slack
+# on both sides of a session window.
+SESSION_SLACK_US = 10_000_000
+
 COLUMNS = [
-    "source", "sourcePort", "destination", "destinationPort", "start_utc", "end_utc",
+    "session", "label", "source", "sourcePort", "destination", "destinationPort", "start_utc", "end_utc",
     "packets", "termination", "reason", "score", "flagged", "scanScore",
     "request_method", "request_path", "request_query", "request_status",
 ]
@@ -87,6 +98,44 @@ def match(record: dict, requests: list[dict], used: set[int]) -> dict | None:
     return requests[best]
 
 
+def to_us(text: str) -> int:
+    """Parse an ISO UTC time such as 2026-12-07T02:03:50Z into microseconds."""
+    moment = datetime.fromisoformat(text.strip().replace("Z", "+00:00"))
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return int(moment.timestamp() * 1_000_000)
+
+
+def load_sessions(path: Path | None, pcap: Path) -> list[dict]:
+    """Read sessions.csv rows that belong to this capture."""
+    if path is None:
+        return []
+    sessions = []
+    with path.open(newline="", encoding="utf-8-sig") as stream:
+        for row in csv.DictReader(stream):
+            if row.get("pcap", "").strip() not in ("", pcap.name):
+                continue
+            row["start_us"], row["end_us"] = to_us(row["start_utc"]), to_us(row["end_utc"])
+            sessions.append(row)
+    if not sessions:
+        sys.exit(f"No rows in {path} have pcap = {pcap.name}")
+    return sessions
+
+
+def find_session(record: dict, sessions: list[dict]) -> dict | None:
+    """Return the session whose window contains the connection's start.
+
+    An exact window match wins; the slack around a session's window is used
+    only when no window contains the connection.
+    """
+    start = record["startUs"]
+    for slack in (0, SESSION_SLACK_US):
+        for session in sessions:
+            if session["start_us"] - slack <= start <= session["end_us"] + slack:
+                return session
+    return None
+
+
 def utc(us: int) -> str:
     return datetime.fromtimestamp(us / 1_000_000, timezone.utc).isoformat(timespec="milliseconds")
 
@@ -95,8 +144,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("pcap", type=Path)
     parser.add_argument("requests", type=Path, nargs="?", help="the app's requests.jsonl")
+    parser.add_argument("--sessions", type=Path, help="sessions.csv with time windows and labels")
     args = parser.parse_args()
 
+    sessions = load_sessions(args.sessions, args.pcap)
     records = extract_flows(args.pcap)
     requests = load_requests(args.requests)
     used: set[int] = set()
@@ -106,6 +157,9 @@ def main() -> None:
                ("source", "sourcePort", "destination", "destinationPort",
                 "packets", "termination", "reason", "scanScore")}
         row["start_utc"], row["end_utc"] = utc(record["startUs"]), utc(record["endUs"])
+        session = find_session(record, sessions)
+        if session:
+            row["session"], row["label"] = session["session"], session["label"]
         if "flow" in record:
             result = beacon.score(record["flow"])
             row["score"], row["flagged"] = round(result.score, 6), result.flagged
@@ -133,6 +187,19 @@ def main() -> None:
     if args.requests:
         print(f"Matched to a request:     {len(matched)} of {len(rows)} connections")
         print(f"Requests in log left over: {len(requests) - len(used)}")
+    if sessions:
+        print()
+        print(f"{'Session':<14}{'Label':<14}{'Conns':>7}{'Scored':>8}{'Flagged':>9}  Rate")
+        for session in sessions:
+            mine = [row for row in rows if row.get("session") == session["session"]]
+            hits = [row for row in mine if row.get("score") is not None]
+            alerts = [row for row in hits if row["flagged"]]
+            rate = f"{len(alerts) / len(hits):.1%}" if hits else "-"
+            kind = "false alarms" if session["label"].strip().lower() == "benign" else "detected"
+            print(f"{session['session']:<14}{session['label']:<14}{len(mine):>7}"
+                  f"{len(hits):>8}{len(alerts):>9}  {rate} {kind}")
+        unlabelled = sum(1 for row in rows if not row.get("session"))
+        print(f"Connections outside every session window: {unlabelled}")
     print(f"Wrote {output}")
 
 
