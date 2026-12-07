@@ -1,0 +1,19 @@
+{
+  "name": "@beacon/flow-monitor",
+  "version": "1.0.0",
+  "exports": "./live.mjs",
+  "files": ["live.mjs", "packet_stream.py", "cic2017_tcp.py", "scan_context.py", "scan_model.json", "monitor.mjs"],
+  "scripts": {
+    "test": "node run.mjs",
+    "start": "node server.mjs",
+    "demo:scan": "node server.mjs --horizontal-scan --capture-file runs/independent-iot23/CTU-IoT-Malware-Capture-9-1/window.pcap",
+    "test:live": "node verify-live.mjs"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "private": true
+}

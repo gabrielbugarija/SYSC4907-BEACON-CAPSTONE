@@ -13,7 +13,6 @@ features line up across the two datasets.
 
 import argparse
 from collections import Counter
-from datetime import date
 import json
 from pathlib import Path
 import time
@@ -24,7 +23,8 @@ import pandas as pd
 import pyarrow
 import pyarrow.parquet as pq
 
-from src.preparation.clean_cicids2017 import ROOT, column_name, digest
+from beacon.features import feature_name
+from src.preparation.clean_cicids2017 import ROOT, digest, sanitize_numeric_series
 
 # Expected original parquet files, in capture order, with their capture dates
 FILES = {
@@ -60,19 +60,6 @@ LABELS = {
     "Infilteration": "infiltration",
 }
 
-# Source columns whose CIC-IDS2017 cleaned name differs from plain snake_case
-RENAMES = {
-    "Fwd Packets Length Total": "total_length_of_fwd_packets",
-    "Bwd Packets Length Total": "total_length_of_bwd_packets",
-    "Packet Length Min": "min_packet_length",
-    "Packet Length Max": "max_packet_length",
-    "Avg Packet Size": "average_packet_size",
-    "Init Fwd Win Bytes": "init_win_bytes_forward",
-    "Init Bwd Win Bytes": "init_win_bytes_backward",
-    "Fwd Act Data Packets": "act_data_pkt_fwd",
-    "Fwd Seg Size Min": "min_seg_size_forward",
-}
-
 # Window bytes columns where -1 acts as an unavailable sentinel
 WINDOW_COLUMNS = {"Init Fwd Win Bytes", "Init Bwd Win Bytes"}
 
@@ -88,11 +75,6 @@ METADATA = [
 
 # GitHub rejects files over 100 MiB; keep a margin so outputs stay pushable
 MAX_OUTPUT_BYTES = 95 * 1024 * 1024
-
-
-def feature_name(name: str) -> str:
-    """Return the CIC-IDS2017-compatible cleaned name for a source column."""
-    return RENAMES.get(name, column_name(name))
 
 
 def clean_frame(frame: pd.DataFrame, filename: str, counts: Dict[str, Any]) -> pd.DataFrame:
@@ -136,29 +118,15 @@ def clean_frame(frame: pd.DataFrame, filename: str, counts: Dict[str, Any]) -> p
     # 2. Sanitize numeric fields (handle infinities, sentinels, ranges)
     cleaned = {}
     for column in features.columns:
-        values = pd.to_numeric(features[column], errors="raise").astype("float64")
         key = feature_name(column)
-        counts["original_missing"][key] += int(values.isna().sum())
-
-        infinity = np.isinf(values)
-        sentinel = values.eq(-1) if column in WINDOW_COLUMNS else pd.Series(False, index=values.index)
-        negative = values.lt(0) & ~sentinel
-        invalid_range = pd.Series(False, index=values.index)
-
-        # IP Protocol numbers must be integers in [0, 255]
-        if column == "Protocol":
-            invalid_range = values.gt(255) | (
-                values.notna() & np.isfinite(values) & values.mod(1).ne(0)
-            )
-
-        counts["infinite_to_missing"][key] += int(infinity.sum())
-        counts["window_sentinel_to_missing"][key] += int(sentinel.sum())
-        counts["negative_to_missing"][key] += int((negative & ~infinity).sum())
-        counts["out_of_range_to_missing"][key] += int((invalid_range & ~infinity & ~negative).sum())
-
         # 3. Mask invalid values to NaN under the CIC-IDS2017-compatible name
-        cleaned[key] = values.mask(infinity | sentinel | negative | invalid_range)
-        counts["cleaned_missing"][key] += int(cleaned[key].isna().sum())
+        cleaned[key] = sanitize_numeric_series(
+            features[column],
+            key,
+            counts,
+            allow_window_sentinel=column in WINDOW_COLUMNS,
+            max_integer=255 if column == "Protocol" else None,
+        )
 
     if len(cleaned) != len(features.columns):
         raise ValueError("Column normalization caused a collision")

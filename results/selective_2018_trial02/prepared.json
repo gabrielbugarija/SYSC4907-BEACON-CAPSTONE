@@ -1,0 +1,231 @@
+{
+  "features": [
+    "protocol",
+    "flow_duration",
+    "total_fwd_packets",
+    "total_backward_packets",
+    "total_length_of_fwd_packets",
+    "total_length_of_bwd_packets",
+    "fwd_packet_length_max",
+    "fwd_packet_length_min",
+    "fwd_packet_length_mean",
+    "fwd_packet_length_std",
+    "bwd_packet_length_max",
+    "bwd_packet_length_min",
+    "bwd_packet_length_mean",
+    "bwd_packet_length_std",
+    "flow_bytes_per_s",
+    "flow_packets_per_s",
+    "flow_iat_mean",
+    "flow_iat_std",
+    "flow_iat_max",
+    "flow_iat_min",
+    "fwd_iat_total",
+    "fwd_iat_mean",
+    "fwd_iat_std",
+    "fwd_iat_max",
+    "fwd_iat_min",
+    "bwd_iat_total",
+    "bwd_iat_mean",
+    "bwd_iat_std",
+    "bwd_iat_max",
+    "bwd_iat_min",
+    "fwd_psh_flags",
+    "bwd_psh_flags",
+    "fwd_urg_flags",
+    "bwd_urg_flags",
+    "fwd_header_length",
+    "bwd_header_length",
+    "fwd_packets_per_s",
+    "bwd_packets_per_s",
+    "min_packet_length",
+    "max_packet_length",
+    "packet_length_mean",
+    "packet_length_std",
+    "packet_length_variance",
+    "fin_flag_count",
+    "syn_flag_count",
+    "rst_flag_count",
+    "psh_flag_count",
+    "ack_flag_count",
+    "urg_flag_count",
+    "cwe_flag_count",
+    "ece_flag_count",
+    "down_up_ratio",
+    "average_packet_size",
+    "avg_fwd_segment_size",
+    "avg_bwd_segment_size",
+    "fwd_avg_bytes_bulk",
+    "fwd_avg_packets_bulk",
+    "fwd_avg_bulk_rate",
+    "bwd_avg_bytes_bulk",
+    "bwd_avg_packets_bulk",
+    "bwd_avg_bulk_rate",
+    "subflow_fwd_packets",
+    "subflow_fwd_bytes",
+    "subflow_bwd_packets",
+    "subflow_bwd_bytes",
+    "init_win_bytes_forward",
+    "init_win_bytes_backward",
+    "act_data_pkt_fwd",
+    "min_seg_size_forward",
+    "active_mean",
+    "active_std",
+    "active_max",
+    "active_min",
+    "idle_mean",
+    "idle_std",
+    "idle_max",
+    "idle_min"
+  ],
+  "sources": {
+    "2018": "4d396c035ee3d9edc6e74b4850924eeaf01c7b85e10397ef7ef4703371902271",
+    "2017": "c15b1312c326a59de4d28eb499fc4b648ce930dfe6dbb9cc137c3423b5d4a239"
+  },
+  "counts": [
+    {
+      "stem": "2018_00_development_validation",
+      "rows": 110426
+    },
+    {
+      "stem": "2018_00_train",
+      "rows": 490346
+    },
+    {
+      "stem": "2018_01_development_validation",
+      "rows": 144249
+    },
+    {
+      "stem": "2018_01_train",
+      "rows": 628812
+    },
+    {
+      "stem": "2018_02_development_validation",
+      "rows": 114931
+    },
+    {
+      "stem": "2018_02_train",
+      "rows": 476873
+    },
+    {
+      "stem": "2018_03_development_validation",
+      "rows": 192430
+    },
+    {
+      "stem": "2018_03_train",
+      "rows": 746000
+    },
+    {
+      "stem": "2018_04_development_validation",
+      "rows": 126394
+    },
+    {
+      "stem": "2018_04_train",
+      "rows": 435000
+    },
+    {
+      "stem": "2018_05_development_validation",
+      "rows": 140152
+    },
+    {
+      "stem": "2018_05_train",
+      "rows": 667224
+    },
+    {
+      "stem": "2018_06_development_validation",
+      "rows": 147129
+    },
+    {
+      "stem": "2018_06_train",
+      "rows": 659405
+    },
+    {
+      "stem": "2018_07_development_validation",
+      "rows": 34723
+    },
+    {
+      "stem": "2018_07_train",
+      "rows": 362873
+    },
+    {
+      "stem": "2018_08_development_validation",
+      "rows": 37025
+    },
+    {
+      "stem": "2018_08_train",
+      "rows": 202000
+    },
+    {
+      "stem": "2018_09_development_validation",
+      "rows": 136769
+    },
+    {
+      "stem": "2018_09_train",
+      "rows": 619587
+    },
+    {
+      "stem": "2017_00_development_validation",
+      "rows": 56932
+    },
+    {
+      "stem": "2017_00_train",
+      "rows": 2000
+    },
+    {
+      "stem": "2017_01_development_validation",
+      "rows": 60433
+    },
+    {
+      "stem": "2017_01_train",
+      "rows": 11925
+    },
+    {
+      "stem": "2017_02_development_validation",
+      "rows": 45443
+    },
+    {
+      "stem": "2017_02_train",
+      "rows": 6475
+    },
+    {
+      "stem": "2017_03_development_validation",
+      "rows": 18526
+    },
+    {
+      "stem": "2017_03_train",
+      "rows": 2000
+    },
+    {
+      "stem": "2017_04_development_validation",
+      "rows": 26829
+    },
+    {
+      "stem": "2017_04_train",
+      "rows": 2000
+    },
+    {
+      "stem": "2017_05_development_validation",
+      "rows": 23533
+    },
+    {
+      "stem": "2017_05_train",
+      "rows": 3422
+    },
+    {
+      "stem": "2017_06_development_validation",
+      "rows": 26983
+    },
+    {
+      "stem": "2017_06_train",
+      "rows": 14000
+    },
+    {
+      "stem": "2017_07_development_validation",
+      "rows": 25827
+    },
+    {
+      "stem": "2017_07_train",
+      "rows": 14000
+    }
+  ]
+}

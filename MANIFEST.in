@@ -1,0 +1,2 @@
+include results/selective_2018_trial02/candidate.joblib
+include results/selective_2018_trial02/decision_policy.json
