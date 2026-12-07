@@ -203,7 +203,7 @@ used and a short example request for a future demo.
 | Port scan | `nmap` | nmap 192.168.56.10                                                                                                                                                |No app-log entry — nmap probes don't complete an HTTP request; visible only as probe flows in the pcap | Good — many tiny probe flows stand out |
 | Brute force | `hydra` (login page) | hydra -l admin -P /usr/share/wordlists/rockyou.txt -s 8080 192.168.56.10 \ http-post-form "/login:username=^USER^&password=^PASS^:F=Invalid username or password" |{"ts": "2026-12-07T21:09:12.061+00:00", "src_ip": "192.168.56.20", "src_port": 45388, "method": "POST", "path": "/login", "query": "", "status": 401, "bytes": 868, "duration_ms": 5.07, "user_agent": "Mozilla/5.0 (Hydra)"}| **Missed** by the release model — see [Finding A](#finding-a--the-release-model-misses-http-brute-force) |
 | SQL injection | `sqlmap` (search box) | sqlmap -u "http://192.168.56.10:8080/search?q=cam" -p q --dbms=sqlite --batch --dump -T users | `GET /search?q=' UNION SELECT username,password,1 FROM users--` (dumps the users table) | **Missed** by the release model — see [Finding C](#finding-c--the-release-model-misses-sql-injection) |
-| Web scan / XSS | `nikto` or hand-made payloads |                                                                                                                                                                   | | Poor — looks like ordinary requests |
+| Web scan / XSS | `nikto` or hand-made payloads | nikto -h http://192.168.56.10:8080 -o ~/nikto_webscan_01.txt  &nbsp;·&nbsp;  curl -s -o /dev/null -d 'author=attacker&body=<script>alert(1)</script>' http://192.168.56.10:8080/comments | Web scan: thousands of `GET` probes, most returning `404` (e.g. `/index.php`, `/modules.php`). XSS: `POST /comments` with `body=<script>alert(1)</script>` (also `<img src=x onerror=alert(document.cookie)>`, `<svg/onload=alert(1)>`) — stored and served back unescaped | Poor — both missed at the flow level — see [Finding D](#finding-d--the-release-model-misses-web-scanning-nikto) and [Finding E](#finding-e--the-release-model-misses-stored-xss) |
 | DoS | `hping3` or `slowhttptest` |                                                                                                                                                                   | | Good — flood or long silent flows stand out |
 
 *(Example request column: paste a representative request, e.g. a crafted URL or
@@ -398,6 +398,73 @@ distinguish it from ordinary browsing. This confirms the Phase 4 prediction that
 SQL injection hides inside normal HTTP, and matches [Finding A](#finding-a--the-release-model-misses-http-brute-force):
 attacks that are anomalous in *content* rather than *flow shape* are invisible
 to BEACON.
+
+### Finding D — the release model misses web scanning (nikto)
+
+Session `webscan_01` (`nikto` against the app, ~108 s) generated **8,275 logged
+requests** — overwhelmingly `GET` probes for files that don't exist (8,109 were
+`404`s, e.g. `/index.php`, `/modules.php`, `/forum1.asp`), plus the usual nikto
+oddities: `TRACE`/`TRACK`/`PROPFIND` methods, a Shellshock `User-Agent`
+(`() { :; }; …`), and an XSS probe in the request path. It produced **8,276
+scored flows and zero detections**: 0 flagged. The whole distribution sat below
+the 0.46 threshold:
+
+| min | median | 90th pct | max | threshold |
+|-----|--------|----------|-----|-----------|
+| 0.05 | 0.11 | 0.14 | 0.32 | 0.46 |
+
+The single most suspicious flow (0.32) came closest of any attack so far but
+still fell short of the line — a confident miss.
+
+**Why.** This revises the Phase 4 table's guess that a web scan would stand out.
+Each nikto request is an individually unremarkable short HTTP `GET`; the scan is
+only visible in the **volume and 404 ratio across thousands of flows** (8k
+requests in under two minutes, ~98% missing). Per-flow scoring sees each probe
+in isolation and cannot see the burst — the same blind spot as HTTP brute force
+([Finding A](#finding-a--the-release-model-misses-http-brute-force)). A scan that
+lives in cross-flow volume, not flow shape, is invisible to BEACON, even though
+the raw request log makes it glaringly obvious.
+
+> **Matching note.** The scorer matched **0 of 8,276** flows back to the app log
+> even though the app logged all 8,275 requests. The likely cause is ephemeral
+> source-port reuse: with ~8k connections opened in ~108 s, `(src_ip, src_port)`
+> is no longer unique within the time window, so the request-to-flow matcher has
+> nothing unambiguous to key on. This is a limit of the matching step under high
+> connection churn, not a scoring result — the 8,276 flows were still all scored.
+
+### Finding E — the release model misses stored XSS
+
+Session `xss_01` (three hand-made XSS payloads `POST`ed to `/comments`, 3
+connections) produced **zero detections**: 0 of 3 scored flows were flagged, on a
+clean capture (all 3 scored, all 3 matched to the app log). Every score sat far
+below the 0.46 threshold:
+
+| min | median | 90th pct | max | threshold |
+|-----|--------|----------|-----|-----------|
+| 0.12 | 0.17 | 0.17 | 0.17 | 0.46 |
+
+The most suspicious flow (0.17) was nowhere near the line — a *confident* miss,
+and almost identical to the brute-force distribution (also max 0.17). That
+similarity is the point: both are short, well-formed HTTP POSTs, so they look
+the same to BEACON.
+
+**Why.** Each XSS request is an ordinary `POST /comments` that differs from a
+legitimate comment only in the `body` form field — a `<script>` / `onerror`
+payload the ~77 flow features (duration, packet/byte counts, timings, TCP flags)
+never inspect. The attack lives entirely in the request *body*, and in what the
+server later does with it (stores and serves it back unescaped), not in the flow
+shape. Per-flow scoring therefore cannot tell it from normal browsing. This
+confirms the Phase 4 prediction and joins [Finding A](#finding-a--the-release-model-misses-http-brute-force)
+and [Finding C](#finding-c--the-release-model-misses-sql-injection):
+content-anomalous attacks are invisible to BEACON.
+
+> **Capture note.** The first two `xss_01` attempts scored **0 connections**
+> while the app still logged the requests — the classic empty-pcap symptom. The
+> cause was procedural (the `-w` capture not running over the curls / a stale
+> empty pcap being scored), not the model: a live `tcpdump` to screen showed the
+> Kali→target flows crossing `enp0s8` cleanly. Always read tcpdump's
+> "packets captured" count at Ctrl+C — a `0` there means recapture before
+> scoring.
 
 ## Files
 
