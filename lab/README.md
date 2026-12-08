@@ -347,13 +347,26 @@ not request metadata from the app, because the model scores flows.
    scikit-learn must be 1.9.1 or the model bundle won't load.
 4. **Cut the internet again:** **Devices → Network → Connect Network Adapter 1**
    (untick it), then check isolation as in Phase 4.
-5. **Smoke test:**
+5. **Add swap** so the model can load (Finding H): the target needs ~4.1 GB
+   free while the model loads, more than a 6 GB Ubuntu Desktop VM has spare.
+   Check `df -h /` shows over 10G available, then:
+   ```bash
+   sudo fallocate -l 8G /swapfile2
+   sudo chmod 600 /swapfile2
+   sudo mkswap /swapfile2
+   sudo swapon /swapfile2
+   echo '/swapfile2 none swap sw 0 0' | sudo tee -a /etc/fstab
+   ```
+   `free -h` should now show about 8G or more on the `Swap:` row.
+6. **Smoke test:**
    ```bash
    cd ~/beacon-live && .venv/bin/python lab/live/events_api.py --out ~/captures/live_smoke
    ```
-   After ~20 s it should print `BEACON events API on http://127.0.0.1:8090 threshold=0.4607`.
-   Press **Ctrl+C** to stop it.
-6. **Snapshot** the target as `phase5-ready`.
+   It should print `BEACON events API on http://127.0.0.1:8090 threshold=0.4607`.
+   That takes ~30 s on Windows and can take a few minutes on the VM. `Killed`
+   means it ran out of memory: check the swap step. Press **Ctrl+C** to stop it.
+7. **Snapshot** the target as `phase5-ready`. From now on restore this one
+   instead of `phase3-ready` before a live session.
 
 ### A live session
 
@@ -365,6 +378,11 @@ them in this order, **before** any traffic from Kali (Finding B).
 | 1 | Start NetShop as usual (Phase 2) | request log lines |
 | 2 | `cd ~/beacon-live && .venv/bin/python lab/live/events_api.py --out ~/captures/<session>_live` | one `ALERT ...` line per flagged connection |
 | 3 | see below | nothing until it stops |
+
+Wait for terminal 2's `BEACON events API on ...` line before starting terminal 3.
+Use a **new `--out` folder for every session**: the service refuses a folder
+that already has results (add `--append` if you really mean to add to it), so
+two sessions can't end up mixed in one file.
 
 Terminal 3, the capture pipe (`tee` also keeps the pcap, so the session can be
 scored offline later and compared):
@@ -418,6 +436,30 @@ To replay a saved capture yourself (Windows, two terminals):
 .venv\Scripts\python lab\live\events_api.py --out lab\captures\replay_portscan
 .venv\Scripts\python -u examples\traffic-demo\packet_stream.py < lab\captures\portscan_01.pcap | .venv\Scripts\python lab\live\post_events.py
 ```
+
+### Live results on the VMs
+
+Two live sessions on 2026-12-08, run on beacon-target with the routine above,
+then each pcap scored offline with `score_pcap.py` for comparison:
+
+| Session | Traffic | Scored flows | Flagged live | Flagged offline | Same decision per flow | Connection end → scored |
+|---|---|---:|---:|---:|---|---|
+| `live_normal_01` | benign, `normal_traffic.sh` 10 min | 100 | 0 | 0 | yes, all 100 | median 1.0 s, max 4.4 s |
+| `live_portscan_01` | port scan (nmap) | 1,000 | **880 (88.0%)** | 880 | yes, all 1,000 | median 3.8 s, max 4.0 s |
+
+- **The alerts appear during the attack.** The scan's 1,000 connections took
+  0.3 s; the first `ALERT` reached terminal 2 0.5 s after the first scan
+  connection, and every connection was scored within 4 s of ending.
+- **Live and offline agree exactly**, flow for flow, so the offline Phase 4
+  numbers also describe what the live pipeline would have alerted on.
+- **The detection rate repeats:** 88.0% live against 87.2% for `portscan_01`,
+  and 0 false alarms on normal traffic again.
+- An earlier 10-minute normal run (21:02–21:12 UTC, pcap not kept) also scored
+  103 flows with 0 alerts. Its decisions are in `live_normal_01_live/`. The
+  `live_normal_01` row's decisions ended up in `live_portscan_01_live/` because
+  that session's service was started with the port-scan folder name. The two
+  sessions were separated by time for the comparison, and the service now
+  refuses a folder that already has results.
 
 Gabriel's Node monitor (`node examples/traffic-demo/monitor.mjs`, Node.js 22)
 is an alternative live view with a dashboard. It scores the same way but
@@ -715,6 +757,24 @@ are open **at once**, not what any one of them scores.
 > [Finding D](#finding-d--the-release-model-misses-web-scanning-nikto). The 321
 > flows that *were* scored are a clean, representative sample (all matched to the
 > log), so the zero-detection result holds.
+
+### Finding H — the release model needs ~4 GB of free memory to load
+
+The v0.2.0 model bundle is 916 MB on disk. Loading it peaks at **~4.1 GB**
+of memory and settles at **~1.75 GB** once loaded (measured on Windows). On
+the 6 GB Ubuntu Desktop target, with the desktop and NetShop using ~2 GB, the
+load was killed by Linux's out-of-memory killer (`Killed`) until an 8 GB swap
+file was added. After that it loaded (slowly) and scored live without trouble.
+
+**Why it matters.** BEACON is meant to run as a light local engine next to the
+host app (diagrams/Middleware.png). A ~4 GB load peak on a 1.75 GB model limits
+which hosts can run it.
+
+**What would fix it.** A smaller model (fewer or shallower trees), or exporting
+it to ONNX as the middleware diagram plans, would cut both the file size and the
+load peak. Until then, give the host ~4 GB free memory or swap for start-up.
+
+---
 
 ## Files
 

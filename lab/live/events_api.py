@@ -229,8 +229,15 @@ def main():
     parser.add_argument("--out", type=Path, default=REPO / "lab" / "captures" / "live",
                         help="folder for decisions.jsonl and alerts.jsonl")
     parser.add_argument("--quiet", action="store_true", help="don't print each alert")
+    parser.add_argument("--append", action="store_true",
+                        help="add to an --out folder that already has results (normally refused)")
     args = parser.parse_args()
 
+    # Checked before the slow model load: one folder per session keeps sessions apart.
+    old = args.out / "decisions.jsonl"
+    if old.is_file() and old.stat().st_size and not args.append:
+        parser.exit(1, f"{old} already has results. Use a new --out folder for each session"
+                       " (or add --append to keep adding to this one).\n")
     engine = Engine(args.out, args.quiet)
     server = ThreadingHTTPServer((args.host, args.port), make_handler(engine))
     print(f"BEACON events API on http://{args.host}:{args.port}  threshold={engine.detector.threshold:.4f}"
