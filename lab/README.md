@@ -204,7 +204,7 @@ used and a short example request for a future demo.
 | Brute force | `hydra` (login page) | hydra -l admin -P /usr/share/wordlists/rockyou.txt -s 8080 192.168.56.10 \ http-post-form "/login:username=^USER^&password=^PASS^:F=Invalid username or password" |{"ts": "2026-12-07T21:09:12.061+00:00", "src_ip": "192.168.56.20", "src_port": 45388, "method": "POST", "path": "/login", "query": "", "status": 401, "bytes": 868, "duration_ms": 5.07, "user_agent": "Mozilla/5.0 (Hydra)"}| **Missed** by the release model — see [Finding A](#finding-a--the-release-model-misses-http-brute-force) |
 | SQL injection | `sqlmap` (search box) | sqlmap -u "http://192.168.56.10:8080/search?q=cam" -p q --dbms=sqlite --batch --dump -T users | `GET /search?q=' UNION SELECT username,password,1 FROM users--` (dumps the users table) | **Missed** by the release model — see [Finding C](#finding-c--the-release-model-misses-sql-injection) |
 | Web scan / XSS | `nikto` or hand-made payloads | nikto -h http://192.168.56.10:8080 -o ~/nikto_webscan_01.txt  &nbsp;·&nbsp;  curl -s -o /dev/null -d 'author=attacker&body=<script>alert(1)</script>' http://192.168.56.10:8080/comments | Web scan: thousands of `GET` probes, most returning `404` (e.g. `/index.php`, `/modules.php`). XSS: `POST /comments` with `body=<script>alert(1)</script>` (also `<img src=x onerror=alert(document.cookie)>`, `<svg/onload=alert(1)>`) — stored and served back unescaped | Poor — both missed at the flow level — see [Finding D](#finding-d--the-release-model-misses-web-scanning-nikto) and [Finding E](#finding-e--the-release-model-misses-stored-xss) |
-| DoS | `hping3` (SYN flood) or `slowhttptest` (slowloris) | sudo timeout 8 hping3 -S --flood -p 8080 192.168.56.10 | No app-log entry — a SYN flood completes no HTTP request; visible as a flood of half-open / incomplete connection flows and a ~57% not-scored ratio | **Partial** — first true positives in the lab (26 of 8,769 scored ≈ 0.3%), but the attack is really caught by flow accounting, not the per-flow score — see [Finding F](#finding-f--the-syn-flood-is-the-first-attack-beacon-flags-but-is-really-caught-by-flow-accounting) |
+| DoS | `hping3` (SYN flood) + `slowhttptest` (slowloris) | sudo timeout 8 hping3 -S --flood -p 8080 192.168.56.10 &nbsp;·&nbsp; slowhttptest -c 300 -H -i 10 -r 50 -t GET -u http://192.168.56.10:8080/ -x 24 -p 3 -l 60 | SYN flood: no app-log entry (completes no request). Slowloris: completes short `GET /` requests but holds each connection open ~60 s exchanging only ~22 packets (322 logged, odd PhantomJS/Opera user-agents) | **Mostly missed** — the SYN flood gave the lab's only true positives (26/8,769 ≈ 0.3%) via flow accounting ([Finding F](#finding-f--the-syn-flood-is-the-first-attack-beacon-flags-but-is-really-caught-by-flow-accounting)); slowloris flagged 0 of 321 despite its abnormal long-slow shape ([Finding G](#finding-g--slowloris-has-the-abnormal-flow-shape-beacon-measures-yet-is-still-missed)) |
 
 *(Example request column: paste a representative request, e.g. a crafted URL or
 form body, so the attack can be re-demonstrated by hand later.)*
@@ -512,6 +512,52 @@ built to read.
 > the `missing opening SYN` of [Finding B](#finding-b--start-tcpdump-before-the-attack-or-lose-half-the-flows).
 > A SYN flood leaves most connections half-open regardless of trim length, so the
 > ~57% incompletion ratio is representative, not an artifact of slicing.
+
+### Finding G — slowloris has the abnormal flow shape BEACON measures, yet is still missed
+
+Session `dos_slow_01` (`slowhttptest` in slowloris mode, ~300 connections held
+open for 60 s) produced **zero detections**: 0 of 321 scored flows were flagged,
+on a clean capture (321 scored, all 321 matched to the app log). The whole score
+distribution sat far below the 0.46 threshold:
+
+| min | median | 90th pct | max | threshold |
+|-----|--------|----------|-----|-----------|
+| 0.01 | 0.08 | 0.11 | 0.27 | 0.46 |
+
+The most suspicious flow (0.27) was nowhere near the line — a *confident* miss,
+and lower even than the SYN flood's tail ([Finding F](#finding-f--the-syn-flood-is-the-first-attack-beacon-flags-but-is-really-caught-by-flow-accounting), max 0.61).
+
+**Why this one is the interesting miss.** Unlike every other missed attack, the
+slowloris flows are genuinely abnormal in exactly the dimensions BEACON's ~77
+features *do* measure: duration, packet counts and timings. These flows ran a
+**median of 56.5 s (max 61.9 s) while exchanging only ~22 packets each** — a
+minute-long connection that moves almost no data, nothing like a normal
+sub-second `GET`. The content-anomaly explanation from
+[Findings A](#finding-a--the-release-model-misses-http-brute-force),
+C and E does **not** apply here: the attack is in the flow *shape*, not the
+request body. BEACON still missed it, which points to a different cause — a
+long-lived, low-rate connection looks to the model like an idle keep-alive or a
+slow-but-legitimate transfer, a benign pattern well represented in its training
+traffic. So an unusual flow shape is necessary but not sufficient for detection:
+the model has learned that *slow* is normal.
+
+This overturns the Phase 4 table's prediction that "long silent flows stand out."
+Taken with [Finding F](#finding-f--the-syn-flood-is-the-first-attack-beacon-flags-but-is-really-caught-by-flow-accounting),
+neither DoS variant is reliably caught at the per-flow score: the volumetric
+flood is visible only through flow *accounting* (incompletion ratio and volume),
+and the slow variant is visible only through *concurrency* — ~300 simultaneous
+minute-long connections starving the server — which per-flow scoring, by
+construction, cannot see. The real slowloris signal is how many of these flows
+are open **at once**, not what any one of them scores.
+
+> **Capture note.** 207 of 528 connections (~39%) were not scored as
+> `missing opening SYN`, even though tcpdump was started first. With ~300
+> connections opened in a tight window, ephemeral source-port reuse leaves the
+> converter unable to pair some segments to a captured handshake — the same
+> high-churn matching limit noted for the nikto scan in
+> [Finding D](#finding-d--the-release-model-misses-web-scanning-nikto). The 321
+> flows that *were* scored are a clean, representative sample (all matched to the
+> log), so the zero-detection result holds.
 
 ## Files
 
