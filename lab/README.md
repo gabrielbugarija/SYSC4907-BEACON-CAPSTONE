@@ -329,6 +329,33 @@ monitor and dashboard.
   probe scorable); a stealth SYN scan does not (many "not scored"). Note which
   you ran.
 
+## Results summary
+
+One representative session per traffic type, scored offline with the release
+model (alert threshold 0.46). **Rate** is the false-alarm rate on the benign
+baseline and the detection rate on each attack.
+
+| Session | Traffic | Scored flows | Flagged | Rate | Max score | Detail |
+|---|---|---:|---:|---|---:|---|
+| `normal_02` | benign baseline | 200 | 0 | **0.0% false alarms** | 0.36 | 20-min human-paced baseline |
+| `portscan_01` | port scan (nmap) | 2,001 | 1,744 | **87.2% detected** | 0.99 | the one attack caught well |
+| `bruteforce_01` | brute force (hydra) | 6,235 | 0 | 0.0% | 0.17 | [A](#finding-a--the-release-model-misses-http-brute-force), [B](#finding-b--start-tcpdump-before-the-attack-or-lose-half-the-flows) |
+| `sqli_01` | SQL injection (sqlmap) | 101 | 0 | 0.0% | 0.34 | [C](#finding-c--the-release-model-misses-sql-injection) |
+| `webscan_01` | web scan (nikto) | 8,276 | 0 | 0.0% | 0.32 | [D](#finding-d--the-release-model-misses-web-scanning-nikto) |
+| `xss_01` | stored XSS | 3 | 0 | 0.0% | 0.17 | [E](#finding-e--the-release-model-misses-stored-xss) |
+| `dos_synflood_01` | DoS SYN flood (hping3) | 8,769 | 26 | 0.3% | 0.61 | [F](#finding-f--the-syn-flood-is-the-first-attack-beacon-flags-but-is-really-caught-by-flow-accounting) |
+| `dos_slow_01` | DoS slowloris (slowhttptest) | 321 | 0 | 0.0% | 0.27 | [G](#finding-g--slowloris-has-the-abnormal-flow-shape-beacon-measures-yet-is-still-missed) |
+
+**Headline.** The benign baseline produced **0 false alarms in 200 flows
+(0.0%)** — better than the independent eval's ~5% — and the only attack the
+release model detects at the flow level is the **nmap port scan (87.2%)**, whose
+many tiny, abnormal probe flows are exactly the shape BEACON scores high (max
+0.99). Every content- or volume-based attack — brute force, SQL injection, web
+scan, XSS, and both DoS variants — is missed or nearly so. The findings below
+explain why, and group the misses into two blind spots: content anomalies that
+hide inside normal HTTP, and cross-flow volume/concurrency that per-flow scoring
+cannot see.
+
 ## Findings
 
 Confirmed results from actual lab sessions. Add one entry per finding as you run
