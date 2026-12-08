@@ -4,3 +4,5 @@ datasets/cicids2017_cleaned/*.json -text whitespace=cr-at-eol
 datasets/cicids2017_development/*.json text eol=crlf
 results/selective_2018_trial0[12]/decision_policy.json text eol=crlf
 datasets/**/*.csv.gz binary
+# Shell scripts run on the Linux lab VMs
+*.sh text eol=lf
