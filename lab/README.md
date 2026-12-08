@@ -311,10 +311,20 @@ monitor and dashboard.
   networks; yours looks different. This domain shift is itself a finding.
   (The team's [independent evaluation](../examples/traffic-demo/INDEPENDENT.md)
   saw ~5% false alarms and missed attacks on outside captures.)
-- **Some attacks are invisible at the flow level.** SQL injection and XSS hide
-  inside normal HTTP. Scans and floods stand out much more. Brute force was
-  *expected* to stand out too, but the release model missed it entirely — see
-  [Finding A](#finding-a--the-release-model-misses-http-brute-force).
+- **Most attacks are invisible at the per-flow level.** The release model missed
+  HTTP brute force ([A](#finding-a--the-release-model-misses-http-brute-force)),
+  SQL injection ([C](#finding-c--the-release-model-misses-sql-injection)),
+  web scanning ([D](#finding-d--the-release-model-misses-web-scanning-nikto)),
+  stored XSS ([E](#finding-e--the-release-model-misses-stored-xss)) and
+  slowloris ([G](#finding-g--slowloris-has-the-abnormal-flow-shape-beacon-measures-yet-is-still-missed))
+  — every attack tried except the port scan and a 0.3% sliver of the SYN flood
+  ([F](#finding-f--the-syn-flood-is-the-first-attack-beacon-flags-but-is-really-caught-by-flow-accounting)).
+  Two blind spots run through these: attacks anomalous in *content* rather than
+  flow shape (brute force, SQLi, XSS) hide inside ordinary HTTP, and attacks that
+  live in *cross-flow* volume or concurrency (web scan, both DoS variants) can't
+  be seen by scoring that reads one finished connection at a time. This revises
+  the original expectation that "scans and floods stand out" — at the flow level,
+  mostly they don't.
 - **Scan type changes coverage.** A connect scan completes handshakes (every
   probe scorable); a stealth SYN scan does not (many "not scored"). Note which
   you ran.
