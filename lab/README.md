@@ -204,7 +204,7 @@ used and a short example request for a future demo.
 | Brute force | `hydra` (login page) | hydra -l admin -P /usr/share/wordlists/rockyou.txt -s 8080 192.168.56.10 \ http-post-form "/login:username=^USER^&password=^PASS^:F=Invalid username or password" |{"ts": "2026-12-07T21:09:12.061+00:00", "src_ip": "192.168.56.20", "src_port": 45388, "method": "POST", "path": "/login", "query": "", "status": 401, "bytes": 868, "duration_ms": 5.07, "user_agent": "Mozilla/5.0 (Hydra)"}| **Missed** by the release model — see [Finding A](#finding-a--the-release-model-misses-http-brute-force) |
 | SQL injection | `sqlmap` (search box) | sqlmap -u "http://192.168.56.10:8080/search?q=cam" -p q --dbms=sqlite --batch --dump -T users | `GET /search?q=' UNION SELECT username,password,1 FROM users--` (dumps the users table) | **Missed** by the release model — see [Finding C](#finding-c--the-release-model-misses-sql-injection) |
 | Web scan / XSS | `nikto` or hand-made payloads | nikto -h http://192.168.56.10:8080 -o ~/nikto_webscan_01.txt  &nbsp;·&nbsp;  curl -s -o /dev/null -d 'author=attacker&body=<script>alert(1)</script>' http://192.168.56.10:8080/comments | Web scan: thousands of `GET` probes, most returning `404` (e.g. `/index.php`, `/modules.php`). XSS: `POST /comments` with `body=<script>alert(1)</script>` (also `<img src=x onerror=alert(document.cookie)>`, `<svg/onload=alert(1)>`) — stored and served back unescaped | Poor — both missed at the flow level — see [Finding D](#finding-d--the-release-model-misses-web-scanning-nikto) and [Finding E](#finding-e--the-release-model-misses-stored-xss) |
-| DoS | `hping3` or `slowhttptest` |                                                                                                                                                                   | | Good — flood or long silent flows stand out |
+| DoS | `hping3` (SYN flood) or `slowhttptest` (slowloris) | sudo timeout 8 hping3 -S --flood -p 8080 192.168.56.10 | No app-log entry — a SYN flood completes no HTTP request; visible as a flood of half-open / incomplete connection flows and a ~57% not-scored ratio | **Partial** — first true positives in the lab (26 of 8,769 scored ≈ 0.3%), but the attack is really caught by flow accounting, not the per-flow score — see [Finding F](#finding-f--the-syn-flood-is-the-first-attack-beacon-flags-but-is-really-caught-by-flow-accounting) |
 
 *(Example request column: paste a representative request, e.g. a crafted URL or
 form body, so the attack can be re-demonstrated by hand later.)*
@@ -465,6 +465,53 @@ content-anomalous attacks are invisible to BEACON.
 > Kali→target flows crossing `enp0s8` cleanly. Always read tcpdump's
 > "packets captured" count at Ctrl+C — a `0` there means recapture before
 > scoring.
+
+### Finding F — the SYN flood is the first attack BEACON flags, but is really caught by flow accounting
+
+Session `dos_synflood_01` (`hping3 -S --flood` against port 8080; scored on the
+first 50,000-packet slice of the full capture — see the capture note below) is
+the **first and only attack so far to produce any detections**: 26 of 8,769
+scored flows were flagged. But at **0.3%** that is a sliver, and the flood as a
+whole scored as strongly *benign*:
+
+| min | median | 90th pct | max | threshold |
+|-----|--------|----------|-----|-----------|
+| 0.00 | 0.03 | 0.13 | 0.61 | 0.46 |
+
+The median flood flow (0.03) is *lower* — more benign-looking — than brute force
+(0.10) or SQL injection (0.22): a single half-open SYN connection is utterly
+unremarkable per-flow. Only a thin tail of 26 flows (scores 0.465–0.605) crosses
+the 0.46 line, and nothing suggests those 26 are a reliable signal rather than
+the upper edge of noise. A 0.3% hit rate would miss the attack in practice.
+
+**Why the real signal is flow accounting, not the score.** The flood's true
+fingerprint is in the connection bookkeeping, not BEACON's per-flow output. Of
+20,615 connections, **11,846 (~57%) were never scored** because they were
+`connection incomplete at end of capture` (11,034) or `previous connection
+incomplete` (812): the flood opens connections far faster than they complete, so
+at any instant most are half-open. Add the sheer volume (20k connections in a
+~43 s window) and the fact that **0 of 20,615 matched an app-log request** (an
+HTTP flood completes no request, like the nmap row), and the attack is glaring
+at the accounting level while nearly invisible at the scoring level. This refines
+the Phase 4 prediction that floods "stand out": they do, but via
+incompletion ratio and volume — the same cross-flow / flow-accounting signal as
+[Finding B](#finding-b--start-tcpdump-before-the-attack-or-lose-half-the-flows),
+not via the per-flow score. Unlike the content-anomalous attacks
+([Finding A](#finding-a--the-release-model-misses-http-brute-force),
+[C](#finding-c--the-release-model-misses-sql-injection),
+[E](#finding-e--the-release-model-misses-stored-xss)), the flood at least leaves
+a structural trace BEACON's pipeline exposes — just not through the score it was
+built to read.
+
+> **Capture / trim note.** The raw `--flood` capture was ~500k packets (31 MB) and
+> too slow to score through Scapy, so it was trimmed to its first 50,000 packets
+> (3.7 MB) with a streaming reader; the full pcap is kept as
+> `dos_synflood_01_full.pcap`. The trim starts at the true beginning of the flood
+> (opening SYNs intact), so the dominant not-scored reason is `incomplete at end
+> of capture` — connections still half-open where the slice ends — rather than
+> the `missing opening SYN` of [Finding B](#finding-b--start-tcpdump-before-the-attack-or-lose-half-the-flows).
+> A SYN flood leaves most connections half-open regardless of trim length, so the
+> ~57% incompletion ratio is representative, not an artifact of slicing.
 
 ## Files
 
