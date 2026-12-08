@@ -450,6 +450,9 @@ then each pcap scored offline with `score_pcap.py` for comparison:
 - **The alerts appear during the attack.** The scan's 1,000 connections took
   0.3 s; the first `ALERT` reached terminal 2 0.5 s after the first scan
   connection, and every connection was scored within 4 s of ending.
+- **Nothing was lost on the way.** The adapter reported
+  `{"read": 1000, "sent": 1000, "bad_lines": 0, "failed_posts": 0, "dropped": 0}`
+  for the scan, and the service received and scored all 1,000.
 - **Live and offline agree exactly**, flow for flow, so the offline Phase 4
   numbers also describe what the live pipeline would have alerted on.
 - **The detection rate repeats:** 88.0% live against 87.2% for `portscan_01`,
