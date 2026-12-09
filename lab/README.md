@@ -290,18 +290,183 @@ How to read the summary:
 
 ---
 
-## Phase 5: Live scoring (later)
+## Phase 5: Live scoring
 
-Offline scoring (above) is done first because it keeps the pcap for re-runs.
-Live scoring reads the interface directly and alerts seconds after each
-connection ends. It needs Node.js 22 on the target:
+Offline scoring (above) records first and scores afterwards. Live scoring scores
+each connection a moment after it ends, while the attack is still running. It
+follows the middleware design in [`diagrams/Middleware.png`](../diagrams/Middleware.png):
 
-```bash
-tcpdump -U -s 0 -i enp0s8 -w - 'tcp' | node ../examples/traffic-demo/monitor.mjs
+```
+ target VM (beacon-target)
+ ┌────────────────────────────────────────────────────────────────────────────┐
+ │ tcpdump ──pcap──► packet_stream.py ──flows (JSON lines)──► post_events.py  │
+ │  (enp0s8)          (same extractor as score_pcap.py)        adapter +      │
+ │                                                             bounded buffer │
+ │                                                                  │         │
+ │                                             HTTP POST /events (batches)    │
+ │                                                                  ▼         │
+ │   decisions.jsonl ◄── scorer thread ◄── queue ◄── events_api.py            │
+ │   alerts.jsonl   ◄──┘ (BEACON model,              GET /metrics, /health    │
+ │   ALERT lines on screen  threshold 0.461)                                  │
+ └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-See [the traffic-demo README](../examples/traffic-demo/README.md) for the live
-monitor and dashboard.
+| Diagram box | Lab piece |
+|---|---|
+| SentinelAI Adapter + Bounded Event Buffer | `live/post_events.py`: batches up to 100 flows or 1 s, retries if the API is down, drops the oldest (and counts them) if its 50,000-flow buffer fills |
+| Async HTTP `POST /events` | JSON body `{"events": [...]}`, answered `202 {"accepted": n}` |
+| Local HTTP API, Event Receiver & Queue | `live/events_api.py`, bounded queue of 20,000 (answers `503` when full, and the adapter backs off) |
+| Feature extraction, model, detection threshold | `packet_stream.py` makes the 77 features; the scorer thread scores everything waiting in one model call |
+| Event Forwarder | `alerts.jsonl` + an `ALERT` line on screen (stand-in for the gRPC stream) |
+| Local Monitoring Metrics | `GET /metrics`: received, scored, normal, suspicious, unscored, queued, flag rate, last alert |
+
+One difference from the diagram: the events are **flows from packet capture**,
+not request metadata from the app, because the model scores flows.
+
+### One-time setup on the target
+
+1. **Get the release wheel** (the repo is private, so download it on Windows):
+   ```powershell
+   gh release download v0.2.0 -p "*.whl" -D lab\captures
+   ```
+2. **Copy the files to the target** (from the repo folder on Windows):
+   ```powershell
+   ssh beacon@192.168.56.10 "mkdir -p ~/beacon-live/lab/live ~/beacon-live/examples/traffic-demo"
+   scp lab/live/events_api.py lab/live/post_events.py beacon@192.168.56.10:beacon-live/lab/live/
+   scp examples/traffic-demo/packet_stream.py examples/traffic-demo/cic2017_tcp.py examples/traffic-demo/scan_context.py examples/traffic-demo/scan_model.json beacon@192.168.56.10:beacon-live/examples/traffic-demo/
+   scp lab/captures/beacon_flow_scorer-0.2.0-py3-none-any.whl beacon@192.168.56.10:
+   ```
+3. **Install Python packages.** This needs the internet for a few minutes. In
+   the beacon-target window: **Devices → Network → Connect Network Adapter 1**.
+   Then on the target:
+   ```bash
+   sudo apt install -y python3-venv
+   python3 -m venv ~/beacon-live/.venv
+   ~/beacon-live/.venv/bin/pip install ~/beacon_flow_scorer-0.2.0-py3-none-any.whl scikit-learn==1.9.1 scapy==2.8.0
+   ```
+   scikit-learn must be 1.9.1 or the model bundle won't load.
+4. **Cut the internet again:** **Devices → Network → Connect Network Adapter 1**
+   (untick it), then check isolation as in Phase 4.
+5. **Add swap** so the model can load (Finding H): the target needs ~4.1 GB
+   free while the model loads, more than a 6 GB Ubuntu Desktop VM has spare.
+   Check `df -h /` shows over 10G available, then:
+   ```bash
+   sudo fallocate -l 8G /swapfile2
+   sudo chmod 600 /swapfile2
+   sudo mkswap /swapfile2
+   sudo swapon /swapfile2
+   echo '/swapfile2 none swap sw 0 0' | sudo tee -a /etc/fstab
+   ```
+   `free -h` should now show about 8G or more on the `Swap:` row.
+6. **Smoke test:**
+   ```bash
+   cd ~/beacon-live && .venv/bin/python lab/live/events_api.py --out ~/captures/live_smoke
+   ```
+   It should print `BEACON events API on http://127.0.0.1:8090 threshold=0.4607`.
+   That takes ~30 s on Windows and can take a few minutes on the VM. `Killed`
+   means it ran out of memory: check the swap step. Press **Ctrl+C** to stop it.
+7. **Snapshot** the target as `phase5-ready`. From now on restore this one
+   instead of `phase3-ready` before a live session.
+
+### A live session
+
+Use three terminals on the target (or three SSH windows from Windows). Start
+them in this order, **before** any traffic from Kali (Finding B).
+
+| Terminal | Command | What you see |
+|---|---|---|
+| 1 | Start NetShop as usual (Phase 2) | request log lines |
+| 2 | `cd ~/beacon-live && .venv/bin/python lab/live/events_api.py --out ~/captures/<session>_live` | one `ALERT ...` line per flagged connection |
+| 3 | see below | nothing until it stops |
+
+Wait for terminal 2's `BEACON events API on ...` line before starting terminal 3.
+Use a **new `--out` folder for every session**: the service refuses a folder
+that already has results (add `--append` if you really mean to add to it), so
+two sessions can't end up mixed in one file.
+
+Terminal 3, the capture pipe (`tee` also keeps the pcap, so the session can be
+scored offline later and compared):
+
+```bash
+cd ~/beacon-live
+sudo tcpdump -U -s 0 -i enp0s8 -w - 'tcp and host 192.168.56.20' \
+  | tee ~/captures/<session>.pcap \
+  | .venv/bin/python -u examples/traffic-demo/packet_stream.py \
+  | .venv/bin/python lab/live/post_events.py
+```
+
+Watch the totals at any time from a fourth terminal: `curl -s localhost:8090/metrics`.
+
+**Stopping cleanly** (so the last connections are still scored):
+1. Stop Kali's traffic.
+2. In another terminal: `sudo pkill -INT tcpdump`. Terminal 3 then finishes the
+   open connections and prints `post_events: {"read": ..., "sent": ..., "dropped": 0}`.
+   `read` should equal `sent`, and `dropped` should be 0.
+3. Press **Ctrl+C** in terminal 2. It prints the final totals.
+
+Don't press Ctrl+C in terminal 3: that kills the pipe before the last
+connections are sent.
+
+`<session>_live/decisions.jsonl` has one line per connection (endpoints, times,
+score, flagged, or the reason it wasn't scored). `alerts.jsonl` has only the
+flagged ones. Copy them and the pcap to Windows like the other captures.
+
+### Checking live against offline
+
+Live scoring runs the same extractor and the same model as `score_pcap.py`, so
+a live session should give exactly the same decisions as scoring its pcap
+offline. Replaying three saved Phase 4 captures through the live pipe on
+Windows confirmed this:
+
+| Capture | Connections | Scored | Flagged (live) | Flagged (offline) | Per-flow scores |
+|---|---:|---:|---:|---:|---|
+| normal_02 | 200 | 200 | 0 | 0 | identical |
+| portscan_01 | 2,001 | 2,001 | 1,744 | 1,744 | identical |
+| bruteforce_01 | 11,824 | 6,235 | 0 | 0 | identical |
+
+The 2,001 port scan connections went through in about 2 seconds after the
+model loaded, so the API keeps up with the fastest attack the model detects.
+Scoring flows one at a time only managed ~15 flows/s, which is why the scorer
+takes every waiting flow in one batch. With the API stopped, the adapter
+retried with backoff and delivered every flow once it came up.
+
+To replay a saved capture yourself (Windows, two terminals):
+
+```powershell
+.venv\Scripts\python lab\live\events_api.py --out lab\captures\replay_portscan
+.venv\Scripts\python -u examples\traffic-demo\packet_stream.py < lab\captures\portscan_01.pcap | .venv\Scripts\python lab\live\post_events.py
+```
+
+### Live results on the VMs
+
+Two live sessions on 2026-12-08, run on beacon-target with the routine above,
+then each pcap scored offline with `score_pcap.py` for comparison:
+
+| Session | Traffic | Scored flows | Flagged live | Flagged offline | Same decision per flow | Connection end → scored |
+|---|---|---:|---:|---:|---|---|
+| `live_normal_01` | benign, `normal_traffic.sh` 10 min | 100 | 0 | 0 | yes, all 100 | median 1.0 s, max 4.4 s |
+| `live_portscan_01` | port scan (nmap) | 1,000 | **880 (88.0%)** | 880 | yes, all 1,000 | median 3.8 s, max 4.0 s |
+
+- **The alerts appear during the attack.** The scan's 1,000 connections took
+  0.3 s; the first `ALERT` reached terminal 2 0.5 s after the first scan
+  connection, and every connection was scored within 4 s of ending.
+- **Nothing was lost on the way.** The adapter reported
+  `{"read": 1000, "sent": 1000, "bad_lines": 0, "failed_posts": 0, "dropped": 0}`
+  for the scan, and the service received and scored all 1,000.
+- **Live and offline agree exactly**, flow for flow, so the offline Phase 4
+  numbers also describe what the live pipeline would have alerted on.
+- **The detection rate repeats:** 88.0% live against 87.2% for `portscan_01`,
+  and 0 false alarms on normal traffic again.
+- An earlier 10-minute normal run (21:02–21:12 UTC, pcap not kept) also scored
+  103 flows with 0 alerts. Its decisions are in `live_normal_01_live/`. The
+  `live_normal_01` row's decisions ended up in `live_portscan_01_live/` because
+  that session's service was started with the port-scan folder name. The two
+  sessions were separated by time for the comparison, and the service now
+  refuses a folder that already has results.
+
+Gabriel's Node monitor (`node examples/traffic-demo/monitor.mjs`, Node.js 22)
+is an alternative live view with a dashboard. It scores the same way but
+doesn't go through `POST /events`.
 
 ---
 
@@ -596,6 +761,24 @@ are open **at once**, not what any one of them scores.
 > flows that *were* scored are a clean, representative sample (all matched to the
 > log), so the zero-detection result holds.
 
+### Finding H — the release model needs ~4 GB of free memory to load
+
+The v0.2.0 model bundle is 916 MB on disk. Loading it peaks at **~4.1 GB**
+of memory and settles at **~1.75 GB** once loaded (measured on Windows). On
+the 6 GB Ubuntu Desktop target, with the desktop and NetShop using ~2 GB, the
+load was killed by Linux's out-of-memory killer (`Killed`) until an 8 GB swap
+file was added. After that it loaded (slowly) and scored live without trouble.
+
+**Why it matters.** BEACON is meant to run as a light local engine next to the
+host app (diagrams/Middleware.png). A ~4 GB load peak on a 1.75 GB model limits
+which hosts can run it.
+
+**What would fix it.** A smaller model (fewer or shallower trees), or exporting
+it to ONNX as the middleware diagram plans, would cut both the file size and the
+load peak. Until then, give the host ~4 GB free memory or swap for start-up.
+
+---
+
 ## Files
 
 | File | What it is |
@@ -603,5 +786,7 @@ are open **at once**, not what any one of them scores.
 | [`mock_app/`](mock_app/) | The NetShop vulnerable app and its request log |
 | `normal_traffic.sh` | Human-paced normal traffic generator, run on Kali |
 | `score_pcap.py` | Convert a pcap to flows, score with BEACON, match to the log |
+| `live/events_api.py` | Live scoring service: `POST /events`, queue, BEACON scorer, alerts, `/metrics` |
+| `live/post_events.py` | Adapter: batches flows from `packet_stream.py` and posts them to `/events` |
 | `captures/sessions.csv` | One row per capture: label and time window |
 | `captures/*.pcap`, `*_scored.csv` | Recordings and results (kept out of git) |
